@@ -1,5 +1,6 @@
 #include "perch.hpp"
 #include "../level/level.hpp"
+#include "../config.hpp"
 #include <cmath>
 #include <iostream>
 
@@ -20,7 +21,7 @@ namespace {
         if (!loaded) {
             loaded = true;
             if (!texture.loadFromFile(PERCH_TEXTURE_PATH)) {
-                std::cerr << "Ошибка: не удалось загрузить текстуру '" << PERCH_TEXTURE_PATH << "";
+                std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить текстуру '") + PERCH_TEXTURE_PATH + "'\n");
             }
         }
         return texture;

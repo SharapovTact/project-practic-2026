@@ -1,4 +1,5 @@
 #include "audio.hpp"
+#include "../config.hpp"
 #include <algorithm>
 #include <iostream>
 #include <string>
@@ -24,17 +25,22 @@ namespace {
 void Audio::Load(sf::SoundBuffer& buffer, const char* name)
 {
     if (!buffer.loadFromFile(PathTo(name))) {
-        std::cerr << "Ошибка: не удалось загрузить звук '" << PathTo(name) << "'\n";
+        std::cerr << ConsoleUtf8("Ошибка: не удалось загрузить звук '" + PathTo(name) + "'\n");
     }
 }
 
-Audio::Audio(): m_loop(m_loopBuffers[0]), m_breath(m_breathBuffer), m_oneShot(m_diveBuffer)
+Audio::Audio()
+    : m_loop(m_loopBuffers[0]),
+      m_breath(m_breathBuffer),
+      m_oneShot(m_diveBuffer),
+      m_harpoonShot(m_harpoonShotBuffer),
+      m_harpoonReload(m_harpoonReloadBuffer)
 {
     if (!m_ambUnderwater.openFromFile(PathTo("amb_underwater.ogg"))) {
-        std::cerr << "Ошибка: не удалось открыть 'amb_underwater.ogg'\n";
+        std::cerr << ConsoleUtf8("Ошибка: не удалось открыть 'amb_underwater.ogg'\n");
     }
     if (!m_ambSurface.openFromFile(PathTo("amb_surface.ogg"))) {
-        std::cerr << "Ошибка: не удалось открыть 'amb_surface.ogg'\n";
+        std::cerr << ConsoleUtf8("Ошибка: не удалось открыть 'amb_surface.ogg'\n");
     }
     m_ambUnderwater.setLooping(true);
     m_ambSurface.setLooping(true);
@@ -49,11 +55,15 @@ Audio::Audio(): m_loop(m_loopBuffers[0]), m_breath(m_breathBuffer), m_oneShot(m_
     Load(m_breathBuffer,  "relax_loop.ogg");
     Load(m_diveBuffer,    "dive.ogg");
     Load(m_surfaceBuffer, "surface.ogg");
+    Load(m_harpoonShotBuffer, "harpoon_shot.wav");
+    Load(m_harpoonReloadBuffer, "harpoon_reload.wav");
 
     m_loop.setLooping(true);
     m_loop.setVolume(LOOP_VOLUME);
     m_breath.setLooping(true);
     m_breath.setVolume(BREATH_VOLUME);
+    m_harpoonShot.setVolume(ONESHOT_VOLUME);
+    m_harpoonReload.setVolume(ONESHOT_VOLUME);
 }
 
 void Audio::SetLoop(Loop loop, float pitch)
@@ -94,6 +104,8 @@ void Audio::PauseAll()
     m_loop.pause();
     m_breath.pause();
     m_oneShot.pause();
+    m_harpoonShot.pause();
+    m_harpoonReload.pause();
 }
 
 void Audio::ResumeAll()
@@ -103,6 +115,8 @@ void Audio::ResumeAll()
     if (IsPaused(m_loop))    m_loop.play();
     if (IsPaused(m_breath))  m_breath.play();
     if (IsPaused(m_oneShot)) m_oneShot.play();
+    if (IsPaused(m_harpoonShot)) m_harpoonShot.play();
+    if (IsPaused(m_harpoonReload)) m_harpoonReload.play();
 }
 
 void Audio::UpdateAmbient(float deltaTime, bool underwater)
@@ -123,7 +137,7 @@ void Audio::Update(float deltaTime, const Player& player, GameState gameState)
     }
 
     if (m_loopVolumeDelayTicks > 0) {
-        m_loopVolumeDelayTicks -= (int)deltaTime;
+        m_loopVolumeDelayTicks--;
     }
 
     if (gameState == GameState::Pause) {
@@ -143,12 +157,27 @@ void Audio::Update(float deltaTime, const Player& player, GameState gameState)
         SetBreathing(false);
         UpdateAmbient(deltaTime, gameState != GameState::Menu && m_underwaterMix > 0.5f);
         m_prevState = player.GetState();
+        m_prevAmmo = player.GetAmmo();
+        m_prevReloading = player.IsReloading();
         return;
     }
 
     const PlayerState state = player.GetState();
     const diver::Anim anim  = player.GetAnim();
     const float animSpeed   = player.GetAnimSpeed();
+    const int ammo = player.GetAmmo();
+    const bool reloading = player.IsReloading();
+
+    if (ammo < m_prevAmmo) {
+        m_harpoonShot.stop();
+        m_harpoonShot.play();
+    }
+    if (reloading && !m_prevReloading) {
+        m_harpoonReload.stop();
+        m_harpoonReload.play();
+    }
+    m_prevAmmo = ammo;
+    m_prevReloading = reloading;
 
     if (state == PlayerState::Dive && m_prevState != PlayerState::Dive) {
         PlayOneShot(m_diveBuffer, ONESHOT_VOLUME);

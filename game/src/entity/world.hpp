@@ -21,6 +21,8 @@ public:
     Harpoon& SpawnHarpoon(sf::Vector2f position, sf::Vector2f direction);
 
     void Update(float deltaTime, const Level& level);
+    bool HasShootableTargets() const;
+    void ClearTargetsAndHarpoons();
 
 private:
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override;

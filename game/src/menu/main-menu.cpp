@@ -25,7 +25,7 @@ MainMenu::MainMenu(LevelTextures& textures)
       m_buttonText(m_font, Utf8("Играть"), BUTTON_FONT_SIZE)
 {
     if (!m_font.openFromFile(FONT_PATH)) {
-        std::cerr << "Ошибка: не удалось загрузить шрифт '" << FONT_PATH << "'\n";
+        std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить шрифт '") + FONT_PATH + "'\n");
     }
 
     m_titleText.setFillColor(TITLE_COLOR);

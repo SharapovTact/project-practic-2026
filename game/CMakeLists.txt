@@ -14,7 +14,7 @@ add_executable(app
     src/player/player-collision.cpp
     src/level/level.cpp
     src/level/level-textures.cpp
-    src/background/parallax-background.cpp
+    src/background/bubble-background.cpp
     src/camera/camera.cpp
     src/state-manager/state-manager.cpp
     src/menu/main-menu.cpp

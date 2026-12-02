@@ -55,11 +55,11 @@ HUD::HUD():
     m_maskSprite(m_maskTexture)
 {
     if (!m_font.openFromFile(FONT_PATH)) {
-        std::cerr << "Ошибка: не удалось загрузить шрифт '" << FONT_PATH << "'\n";
+        std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить шрифт '") + FONT_PATH + "'\n");
     }
     m_maskLoaded = m_maskTexture.loadFromFile(MASK_PATH);
     if (!m_maskLoaded) {
-        std::cerr << "Ошибка: не удалось загрузить маску '" << MASK_PATH << "'\n";
+        std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить маску '") + MASK_PATH + "'\n");
     }
     m_maskSprite.setTexture(m_maskTexture, true);
 

@@ -20,7 +20,7 @@ Level::Level(const LevelTextures& textures, const std::string& mapFilePath)
         }
         mapFile.close();
     } else {
-        std::cerr << "Ошибка: не удалось загрузить карту уровня: " << mapFilePath << "\n";
+        std::cerr << ConsoleUtf8("Ошибка: не удалось загрузить карту уровня: " + mapFilePath + "\n");
         levelDesign = {"GGGG", "~~~~", "####"};
     }
 
@@ -76,18 +76,6 @@ void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
     if (!m_textures.IsLoaded()) {
         return;
-    }
-
-    if (m_textures.HasBackground()) {
-        const sf::Vector2u bgSize = m_textures.Background().getSize();
-        if (bgSize.x > 0 && bgSize.y > 0) {
-            sf::Sprite bgSprite(m_textures.Background());
-            bgSprite.setScale({
-                (m_width * m_tileSize) / static_cast<float>(bgSize.x),
-                (m_height * m_tileSize) / static_cast<float>(bgSize.y)
-            });
-            target.draw(bgSprite, states);
-        }
     }
 
     sf::Sprite tileSprite(m_textures.Surface());

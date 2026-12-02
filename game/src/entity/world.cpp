@@ -12,6 +12,24 @@ Harpoon& World::SpawnHarpoon(sf::Vector2f position, sf::Vector2f direction)
     return Spawn<Harpoon>(position, direction);
 }
 
+bool World::HasShootableTargets() const
+{
+    const auto isTarget = [](const std::unique_ptr<Entity>& entity) {
+        return entity->IsAlive() && entity->IsShootable();
+    };
+    return std::any_of(m_entities.begin(), m_entities.end(), isTarget)
+        || std::any_of(m_pending.begin(), m_pending.end(), isTarget);
+}
+
+void World::ClearTargetsAndHarpoons()
+{
+    const auto shouldRemove = [](const std::unique_ptr<Entity>& entity) {
+        return entity->IsShootable() || dynamic_cast<Harpoon*>(entity.get()) != nullptr;
+    };
+    m_entities.erase(std::remove_if(m_entities.begin(), m_entities.end(), shouldRemove), m_entities.end());
+    m_pending.erase(std::remove_if(m_pending.begin(), m_pending.end(), shouldRemove), m_pending.end());
+}
+
 void World::Update(float deltaTime, const Level& level)
 {
     for (auto& entity : m_entities) {

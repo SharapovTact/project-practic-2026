@@ -1,6 +1,7 @@
 #include "player.hpp"
 #include "../level/level.hpp"
 #include "../state-manager/state-manager.hpp"
+#include "../config.hpp"
 #include <algorithm>
 #include <iostream>
 #include <string>
@@ -24,7 +25,7 @@ Player::Player(World& world)
     m_horizontalMovementBlockTicks = 0;
 
     if (!m_textureSheet.loadFromFile(sheetPath)) {
-        std::cerr << "Ошибка: не удалось загрузить текстуру '" << sheetPath << "'" << std::endl;
+        std::cerr << ConsoleUtf8("Ошибка: не удалось загрузить текстуру '" + sheetPath + "'\n");
     }
     m_sprite.setTexture(m_textureSheet);
 

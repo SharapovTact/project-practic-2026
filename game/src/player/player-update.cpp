@@ -27,8 +27,7 @@ constexpr int   HORIZONTAL_MOVEMENT_DELAY = 50;
 constexpr float FAST_SWIM_ANIM_SPEED = 1.7f;
 constexpr float SURFACE_STICK_SPEED  = 8.f;
 
-constexpr float MUZZLE_OFFSET_X = 46.f;
-constexpr float MUZZLE_OFFSET_Y = -4.f;
+constexpr float HARPOON_HALF_LENGTH = 29.f;
 
 void Player::Reset(sf::Vector2f startPosition) {
     m_oxygen_percent = 100.f;
@@ -66,7 +65,8 @@ void Player::TryShoot()
     }
 
     const float dirX = m_lastHorizontalPositionIsRight ? 1.f : -1.f;
-    const sf::Vector2f spawnPos = getPosition() + sf::Vector2f{dirX * MUZZLE_OFFSET_X, MUZZLE_OFFSET_Y};
+    const sf::Vector2f muzzlePos = getTransform().transformPoint(m_animator.muzzlePosition());
+    const sf::Vector2f spawnPos = muzzlePos + sf::Vector2f{dirX * HARPOON_HALF_LENGTH, 0.f};
     const sf::Vector2f direction = {dirX, 0.f};
 
     m_world.SpawnHarpoon(spawnPos, direction);

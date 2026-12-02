@@ -30,15 +30,21 @@ private:
     sf::SoundBuffer m_breathBuffer;
     sf::SoundBuffer m_diveBuffer;
     sf::SoundBuffer m_surfaceBuffer;
+    sf::SoundBuffer m_harpoonShotBuffer;
+    sf::SoundBuffer m_harpoonReloadBuffer;
 
     sf::Sound m_loop;
     sf::Sound m_breath;
     sf::Sound m_oneShot;
+    sf::Sound m_harpoonShot;
+    sf::Sound m_harpoonReload;
 
     int   m_loopVolumeDelayTicks = 0;
     Loop  m_currentLoop = Loop::None;
     float m_underwaterMix = 0.f;
     bool  m_paused = false;
     bool  m_started = false;
+    int   m_prevAmmo = Player::MAX_AMMO;
+    bool  m_prevReloading = false;
     PlayerState m_prevState = PlayerState::UnderWater;
 };

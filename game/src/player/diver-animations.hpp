@@ -57,6 +57,14 @@ inline constexpr std::array<float, 8> kReloadTiltDeg = {
     0.f, 4.f, 8.f, 11.f, 12.f, -3.f, 1.f, 0.f
 };
 
+inline constexpr std::array<float, 8> kSwimMuzzleY = {
+    62.5f, 64.5f, 62.5f, 60.5f, 62.5f, 64.5f, 62.5f, 60.5f
+};
+
+inline constexpr std::array<float, 8> kHoverMuzzleY = {
+    64.5f, 66.5f, 64.5f, 62.5f, 60.5f, 58.5f, 60.5f, 62.5f
+};
+
 inline const AnimDef& def(Anim a) { return kAnims[static_cast<std::size_t>(a)]; }
 
 inline float hipYOnSurface(Anim a, float surfaceY) {
@@ -106,6 +114,12 @@ public:
             return kReloadTiltDeg[std::min(m_frame, 7)];
         }
         return 0.f;
+    }
+
+    sf::Vector2f muzzlePosition() const {
+        const std::size_t frame = static_cast<std::size_t>(std::min(m_frame, 7));
+        const float y = m_anim == Anim::Swim ? kSwimMuzzleY[frame] : kHoverMuzzleY[frame];
+        return m_sprite.getTransform().transformPoint({127.f, y});
     }
 
     void setSpeed(float speed) { m_speed = speed; }

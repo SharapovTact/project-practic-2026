@@ -1,7 +1,7 @@
 #include <SFML/Graphics.hpp>
 #include "src/player/player.hpp"
 #include "src/level/level.hpp"
-#include "src/background/parallax-background.hpp"
+#include "src/background/bubble-background.hpp"
 #include "src/camera/camera.hpp"
 #include "src/config.hpp"
 #include "src/state-manager/state-manager.hpp"
@@ -18,7 +18,7 @@ LevelTextures levelTextures;
 MainMenu mainMenu(levelTextures);
 HUD hud;
 Level level(levelTextures);
-ParallaxBackground parallaxBackground;
+BubbleBackground bubbleBackground;
 World world;
 Player& character = world.Spawn<Player>(world);
 
@@ -31,7 +31,9 @@ void SpawnFish() {
 }
 
 void Reset() {
+    world.ClearTargetsAndHarpoons();
     character.Reset(START_POS);
+    SpawnFish();
     StateManager::SetGameState(GameState::Menu);
 }
 
@@ -52,7 +54,6 @@ CameraLook GetCameraLook(const Player& player)
 int main()
 {
     Reset();
-    SpawnFish();
     sf::Vector2u windowSize(
         static_cast<unsigned int>(SCREEN_WIDTH),
         static_cast<unsigned int>(SCREEN_HEIGHT)
@@ -107,7 +108,9 @@ int main()
         }
         else if (state == GameState::Play) {
             world.Update(deltaTime, level);
-            parallaxBackground.Update(deltaTime);
+            if (!world.HasShootableTargets()) {
+                StateManager::SetGameState(GameState::Win);
+            }
             const PlayerState playerState = character.GetState();
             hud.UpdateView(
                 deltaTime,
@@ -115,6 +118,7 @@ int main()
                 character.GetDepth(level)
             );
             camera.Update(deltaTime, character.getPosition(), level, GetCameraLook(character));
+            bubbleBackground.Update(deltaTime, camera.GetView(), level);
         }
         audio.Update(deltaTime, character, StateManager::GetGameState());
         hud.Update(
@@ -133,8 +137,8 @@ int main()
         else {
             window.setView(camera.GetView());
 
-            parallaxBackground.Draw(window, camera.GetView(), level);
             window.draw(level);
+            bubbleBackground.Draw(window, camera.GetView(), level);
             window.draw(world);
             if (debugDraw) {
                 character.DrawDebug(window);
