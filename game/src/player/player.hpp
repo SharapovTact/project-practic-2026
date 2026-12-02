@@ -23,6 +23,13 @@ enum class PlayerState
     Dive
 };
 
+enum class DeathCause
+{
+    None,
+    Shark,
+    Suffocation
+};
+
 class Player : public Entity
 {
 public:
@@ -32,6 +39,10 @@ public:
     explicit Player(World& world);
     void Update(float deltaTime, const Level& level) override;
     void Reset(sf::Vector2f startPosition);
+    void Die(DeathCause cause);
+    bool IsDead() const { return m_isDead; }
+    DeathCause GetDeathCause() const { return m_deathCause; }
+    void SetSharkChasing(bool isChasing) { m_isSharkChasing = isChasing; }
 
     sf::FloatRect GetHitbox() const override;
     sf::FloatRect GetLocalHitbox() const { return m_hitbox; }
@@ -91,6 +102,10 @@ private:
 
     sf::Texture     m_textureSheet;
     sf::Sprite      m_sprite;
+    sf::Texture     m_deadTexture;
+    sf::Sprite      m_deadSprite;
+    sf::Texture     m_suffocatedTexture;
+    sf::Sprite      m_suffocatedSprite;
     diver::Animator m_animator;
     sf::FloatRect   m_hitbox;
 
@@ -104,4 +119,7 @@ private:
     float m_reloadTimer     = 0.f;
     bool  m_prevShootInput  = true;
     bool  m_prevReloadInput = false;
+    bool  m_isDead          = false;
+    bool  m_isSharkChasing  = false;
+    DeathCause m_deathCause = DeathCause::None;
 };

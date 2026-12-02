@@ -21,7 +21,8 @@ add_executable(app
     src/hud/hud.cpp
     src/audio/audio.cpp
     src/entity/world.cpp
-    src/fish/perch.cpp
+    src/enemy/fish/perch.cpp
+    src/enemy/shark/shark.cpp
     src/harpoon/harpoon.cpp
 )
 

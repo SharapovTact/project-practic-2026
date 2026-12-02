@@ -1,5 +1,5 @@
 #pragma once
-#include "../entity/entity.hpp"
+#include "../../entity/entity.hpp"
 
 class Perch : public Entity
 {
@@ -10,6 +10,7 @@ public:
     int GetLayer() const override { return -1; }
     sf::FloatRect GetHitbox() const override;
     bool IsShootable() const override { return true; }
+    bool IsVictoryTarget() const override { return true; }
 
 private:
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override;

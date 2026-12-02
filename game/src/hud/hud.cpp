@@ -34,6 +34,10 @@ namespace {
 
     constexpr const char* MASK_PATH = "../../assets/hud/mask.png";
     constexpr float VIEW_FADE_SPEED = 2.f;
+    constexpr float DEATH_FADE_DURATION = 2.f;
+    constexpr float DEATH_TEXT_DELAY = 0.7f;
+    constexpr float DEATH_TEXT_FADE_DURATION = 1.3f;
+    constexpr std::uint8_t DEATH_OVERLAY_ALPHA = 170;
     const sf::Color SURFACE_TINT    = sf::Color(0, 0, 0, 25);
     const sf::Color UNDERWATER_TINT = sf::Color(0, 28, 60, 70);
 
@@ -81,9 +85,18 @@ HUD::HUD():
     }
 }
 
-void HUD::Update(float oxygenPercent, GameState state, bool canShoot, bool isReloading, int ammo)
+void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo)
 {
+    if (state == GameState::GameOver) {
+        if (m_currentState != GameState::GameOver) {
+            m_deathFadeElapsed = 0.f;
+        }
+        m_deathFadeElapsed += deltaTime;
+    } else {
+        m_deathFadeElapsed = 0.f;
+    }
     m_currentState = state;
+    m_deathCause = deathCause;
     m_oxygen = oxygenPercent;
     m_oxygenText.setString(
         Utf8("Кислород: " + std::to_string(static_cast<int>(oxygenPercent)) + "%")
@@ -172,8 +185,22 @@ void HUD::DrawOverlay(sf::RenderWindow& window)
 {
     const sf::Vector2u size = window.getSize();
 
+    std::uint8_t overlayAlpha = 170;
+    std::uint8_t textAlpha = 255;
+    if (m_currentState == GameState::GameOver) {
+        const float overlayProgress = std::clamp(m_deathFadeElapsed / DEATH_FADE_DURATION, 0.f, 1.f);
+        const float textProgress = std::clamp(
+            (m_deathFadeElapsed - DEATH_TEXT_DELAY) / DEATH_TEXT_FADE_DURATION,
+            0.f,
+            1.f
+        );
+        overlayAlpha = static_cast<std::uint8_t>(DEATH_OVERLAY_ALPHA * overlayProgress);
+        textAlpha = static_cast<std::uint8_t>(255.f * textProgress);
+    }
+
     m_dimOverlay.setSize({static_cast<float>(size.x), static_cast<float>(size.y)});
     m_dimOverlay.setPosition({0.f, 0.f});
+    m_dimOverlay.setFillColor(sf::Color(0, 0, 0, overlayAlpha));
     window.draw(m_dimOverlay);
 
     std::string text;
@@ -185,7 +212,9 @@ void HUD::DrawOverlay(sf::RenderWindow& window)
             text = "Пауза";
             break;
         case GameState::GameOver:
-            text = "Утонул\nНажми ESCAPE";
+            text = m_deathCause == DeathCause::Suffocation
+                ? "Задохнулся\nНажми ESCAPE"
+                : "Погиб\nНажми ESCAPE";
             break;
         case GameState::Win:
             text = "Ты победил";
@@ -194,6 +223,7 @@ void HUD::DrawOverlay(sf::RenderWindow& window)
             break;
     }
     m_stateText.setString(Utf8(text));
+    m_stateText.setFillColor(sf::Color(255, 255, 255, textAlpha));
 
     const sf::FloatRect b = m_stateText.getLocalBounds();
     m_stateText.setOrigin({

@@ -53,8 +53,8 @@ void Level::Resize(int newWidth, int newHeight) {
     std::vector<TileType> newTiles(newWidth * newHeight, TileType::Water);
     int copyWidth = std::min(m_width, newWidth);
     int copyHeight = std::min(m_height, newHeight);
-    for (int y = 0; y < copyHeight; ++y) {
-        for (int x = 0; x < copyWidth; ++x) {
+    for (int y = 0; y < copyHeight; y++) {
+        for (int x = 0; x < copyWidth; x++) {
             newTiles[y * newWidth + x] = m_tiles[y * m_width + x];
         }
     }
@@ -80,8 +80,8 @@ void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
 
     sf::Sprite tileSprite(m_textures.Surface());
 
-    for (int y = 0; y < m_height; ++y) {
-        for (int x = 0; x < m_width; ++x) {
+    for (int y = 0; y < m_height; y++) {
+        for (int x = 0; x < m_width; x++) {
             TileType type = GetTile(x, y);
 
             if (type == TileType::Surface) {

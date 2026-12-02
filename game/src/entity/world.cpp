@@ -12,10 +12,10 @@ Harpoon& World::SpawnHarpoon(sf::Vector2f position, sf::Vector2f direction)
     return Spawn<Harpoon>(position, direction);
 }
 
-bool World::HasShootableTargets() const
+bool World::HasVictoryTargets() const
 {
     const auto isTarget = [](const std::unique_ptr<Entity>& entity) {
-        return entity->IsAlive() && entity->IsShootable();
+        return entity->IsAlive() && entity->IsVictoryTarget();
     };
     return std::any_of(m_entities.begin(), m_entities.end(), isTarget)
         || std::any_of(m_pending.begin(), m_pending.end(), isTarget);
@@ -47,7 +47,7 @@ void World::Update(float deltaTime, const Level& level)
                 continue;
             }
             if (harpoonBounds.findIntersection(target->GetHitbox()).has_value()) {
-                target->Kill();
+                target->OnHarpoonHit();
                 harpoon->Kill();
                 break;
             }

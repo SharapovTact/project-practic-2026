@@ -42,8 +42,8 @@ bool Player::CheckTileCollision(const sf::FloatRect& bounds, const Level& level,
     int startY = static_cast<int>(bounds.position.y / level.GetTileSize());
     int endY   = static_cast<int>((bounds.position.y + bounds.size.y) / level.GetTileSize());
 
-    for (int y = startY; y <= endY; ++y) {
-        for (int x = startX; x <= endX; ++x) {
+    for (int y = startY; y <= endY; y++) {
+        for (int x = startX; x <= endX; x++) {
             if (level.GetTile(x, y) == type) {
                 return true;
             }

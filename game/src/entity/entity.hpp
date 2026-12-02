@@ -17,6 +17,12 @@ public:
     virtual bool IsShootable() const {
         return false;
     }
+    virtual bool IsVictoryTarget() const {
+        return false;
+    }
+    virtual void OnHarpoonHit() {
+        Kill();
+    }
     bool IsAlive() const {
         return m_alive;
     }

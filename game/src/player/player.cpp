@@ -6,18 +6,22 @@
 #include <iostream>
 #include <string>
 
-constexpr float OXYGEN_LESS_SPEED = 4.f;
+constexpr float OXYGEN_LESS_SPEED = 2.f;
 constexpr float OXYGEN_MORE_SPEED = 20.f;
 constexpr float PIXELS_PER_METER  = 64.f;
 
 constexpr const char* spritesSrc = "../../assets/player/";
 constexpr const char* sheetName  = "diver_sheet.png";
+constexpr const char* deadSpriteName = "dead_diver.png";
+constexpr const char* suffocatedSpriteName = "suffocated_diver.png";
 
 float Player::m_oxygen_percent = 100.f;
 
 Player::Player(World& world)
     : m_world(world),
       m_sprite(m_textureSheet),
+      m_deadSprite(m_deadTexture),
+      m_suffocatedSprite(m_suffocatedTexture),
       m_animator(m_sprite),
       m_currentState(PlayerState::UnderWater)
 {
@@ -28,6 +32,22 @@ Player::Player(World& world)
         std::cerr << ConsoleUtf8("Ошибка: не удалось загрузить текстуру '" + sheetPath + "'\n");
     }
     m_sprite.setTexture(m_textureSheet);
+
+    const std::string deadSpritePath = std::string(spritesSrc) + deadSpriteName;
+    if (!m_deadTexture.loadFromFile(deadSpritePath)) {
+        std::cerr << ConsoleUtf8("Ошибка: не удалось загрузить текстуру '" + deadSpritePath + "'\n");
+    }
+    m_deadSprite.setTexture(m_deadTexture, true);
+    const sf::Vector2u deadSize = m_deadTexture.getSize();
+    m_deadSprite.setOrigin({static_cast<float>(deadSize.x) / 2.f, static_cast<float>(deadSize.y) / 2.f});
+
+    const std::string suffocatedSpritePath = std::string(spritesSrc) + suffocatedSpriteName;
+    if (!m_suffocatedTexture.loadFromFile(suffocatedSpritePath)) {
+        std::cerr << ConsoleUtf8("Ошибка: не удалось загрузить текстуру '" + suffocatedSpritePath + "'\n");
+    }
+    m_suffocatedSprite.setTexture(m_suffocatedTexture, true);
+    const sf::Vector2u suffocatedSize = m_suffocatedTexture.getSize();
+    m_suffocatedSprite.setOrigin({static_cast<float>(suffocatedSize.x) / 2.f, static_cast<float>(suffocatedSize.y) / 2.f});
 
     m_lastHorizontalPositionIsRight = true;
     ApplyFacing();
@@ -75,6 +95,20 @@ void Player::SetState(PlayerState newState) {
 
 PlayerState Player::GetState() const { return m_currentState; }
 
+void Player::Die(DeathCause cause)
+{
+    if (m_isDead) {
+        return;
+    }
+    m_isDead = true;
+    m_deathCause = cause;
+    m_isReloading = false;
+    m_canShoot = false;
+    m_deadSprite.setScale({m_lastHorizontalPositionIsRight ? 1.f : -1.f, 1.f});
+    m_suffocatedSprite.setScale({m_lastHorizontalPositionIsRight ? 1.f : -1.f, 1.f});
+    StateManager::SetGameState(GameState::GameOver);
+}
+
 float Player::GetReloadProgress() const
 {
     if (!m_isReloading) {
@@ -106,14 +140,11 @@ float Player::GetDepth(const Level& level) const
     return std::max(0.f, (y - FindWaterSurfaceY(level)) / PIXELS_PER_METER);
 }
 
-static void UpdateGameState() {
-    if (Player::GetOxygen() == 0.f) {
-        StateManager::SetGameState(GameState::GameOver);
-    }
-}
-
 void Player::Update(float deltaTime, const Level& level)
 {
+    if (m_isDead) {
+        return;
+    }
     switch (m_currentState)
     {
         case PlayerState::UnderWater:
@@ -140,12 +171,22 @@ void Player::Update(float deltaTime, const Level& level)
     m_sprite.setPosition(offset);
     m_sprite.setRotation(sf::degrees(m_animator.reloadTiltDeg() * dir));
 
-    UpdateGameState();
+    if (Player::GetOxygen() == 0.f) {
+        Die(DeathCause::Suffocation);
+    }
 }
 
 void Player::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
     states.transform *= getTransform();
+    if (m_isDead) {
+        if (m_deathCause == DeathCause::Suffocation) {
+            target.draw(m_suffocatedSprite, states);
+        } else {
+            target.draw(m_deadSprite, states);
+        }
+        return;
+    }
     target.draw(m_sprite, states);
 
     if (m_isReloading) {

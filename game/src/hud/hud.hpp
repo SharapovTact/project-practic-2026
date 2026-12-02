@@ -1,13 +1,14 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include "../state-manager/state-manager.hpp"
+#include "../player/player.hpp"
 
 class HUD
 {
 public:
     HUD();
 
-    void Update(float oxygenPercent, GameState state, bool canShoot, bool isReloading, int ammo);
+    void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo);
     void Draw(sf::RenderWindow& window);
     void UpdateView(float deltaTime, bool underwater, float depthMeters);
 
@@ -21,6 +22,8 @@ private:
     sf::Text m_stateText;
     sf::RectangleShape m_dimOverlay;
     GameState m_currentState;
+    DeathCause m_deathCause = DeathCause::None;
+    float m_deathFadeElapsed = 0.f;
     float m_depth = 0.f;
 
     sf::Shader m_vignette;

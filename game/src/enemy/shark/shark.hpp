@@ -1,0 +1,41 @@
+#pragma once
+#include "../../entity/entity.hpp"
+
+class Player;
+
+class Shark : public Entity
+{
+public:
+    Shark(Player& player, sf::Vector2f position, float patrolDistance);
+
+    void Update(float deltaTime, const Level& level) override;
+    int GetLayer() const override { return -1; }
+    sf::FloatRect GetHitbox() const override;
+    bool IsShootable() const override { return true; }
+    void OnHarpoonHit() override;
+
+private:
+    enum class State {
+        Patrol,
+        Chase,
+        Flee
+    };
+
+    void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
+    bool CanOccupy(sf::Vector2f position, const Level& level) const;
+    void MoveWithCollisions(sf::Vector2f movement, const Level& level);
+    sf::Vector2f FindFleeDirection(const Level& level) const;
+    void UpdateSprite();
+
+    Player& m_player;
+    sf::Sprite m_sprite;
+    sf::Vector2f m_spawnPosition;
+    float m_patrolDistance;
+    float m_patrolDirection = 1.f;
+    float m_facingDirection = -1.f;
+    float m_fleeTimer = 0.f;
+    float m_time = 0.f;
+    int m_health = 2;
+    bool m_wounded = false;
+    State m_state = State::Patrol;
+};

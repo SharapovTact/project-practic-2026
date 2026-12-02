@@ -1,7 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <array>
-#include <cstdint>
+#include <cstddef>
 
 class Level;
 
@@ -13,21 +13,22 @@ public:
     void Draw(sf::RenderTarget& target, const sf::View& view, const Level& level) const;
 
 private:
+    static constexpr std::size_t BUBBLE_COUNT = 45;
+
     struct Bubble
     {
         sf::Vector2f position;
-        float radius;
-        float speed;
-        float sway;
-        float phase;
+        float radius = 0.f;
+        float speed = 0.f;
+        float sinAmplitude = 0.f;
+        float phase = 0.f;
     };
 
-    float Random(float minimum, float maximum);
+    static float Random(float minimum, float maximum);
     void ResetBubble(Bubble& bubble, const sf::View& view, const Level& level);
     static float FindWaterTopY(const Level& level);
 
-    std::array<Bubble, 45> m_bubbles{};
-    std::uint32_t m_randomState = 0x6D2B79F5u;
+    std::array<Bubble, BUBBLE_COUNT> m_bubbles{};
     float m_time = 0.f;
     bool m_initialized = false;
 };

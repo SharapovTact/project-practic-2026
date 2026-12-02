@@ -1,6 +1,6 @@
 #include "perch.hpp"
-#include "../level/level.hpp"
-#include "../config.hpp"
+#include "../../level/level.hpp"
+#include "../../config.hpp"
 #include <cmath>
 #include <iostream>
 

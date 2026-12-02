@@ -1,4 +1,5 @@
 #include "player.hpp"
+#include "../config.hpp"
 #include "../entity/world.hpp"
 #include "../level/level.hpp"
 #include <algorithm>
@@ -17,8 +18,6 @@ namespace {
     bool IsReloadPressed() { return sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R); }
 }
 
-constexpr float PLAYER_SPEED       = 100.f;
-constexpr float PLAYER_SHIFT_SPEED = 120.f;
 constexpr float RELOAD_MOVE_FACTOR = 0.55f;
 
 constexpr float PRESSURE_MODIFIER         = 0.02f;
@@ -31,6 +30,9 @@ constexpr float HARPOON_HALF_LENGTH = 29.f;
 
 void Player::Reset(sf::Vector2f startPosition) {
     m_oxygen_percent = 100.f;
+    m_isDead = false;
+    m_isSharkChasing = false;
+    m_deathCause = DeathCause::None;
 
     m_currentState = PlayerState::UnderWater;
     m_horizontalMovementBlockTicks = 0;
@@ -162,7 +164,8 @@ static void NormalizationMovementVector(sf::Vector2f& movement, const float spee
 
 void Player::UpdateUnderWater(float deltaTime, const Level& level)
 {
-    float speed = PLAYER_SPEED;
+    const float chaseSpeed = m_isSharkChasing ? PLAYER_CHASE_SPEED : PLAYER_SPEED;
+    float speed = chaseSpeed;
     sf::Vector2f movement(0.f, 0.f);
     Player::LessOxygen(deltaTime);
 
@@ -176,14 +179,14 @@ void Player::UpdateUnderWater(float deltaTime, const Level& level)
 
     if (m_isReloading) {
         SetHorizontalCollision(level);
-        speed = PLAYER_SPEED * RELOAD_MOVE_FACTOR;
+        speed = m_isSharkChasing ? PLAYER_CHASE_SPEED : PLAYER_SPEED * RELOAD_MOVE_FACTOR;
         SlowMovement(movement, speed, deltaTime);
         m_animator.play(diver::Anim::Reload);
         UpdateReload(deltaTime);
     }
     else {
         if (currentSpaceState) {
-            speed = PLAYER_SHIFT_SPEED;
+            speed = m_isSharkChasing ? PLAYER_CHASE_SPEED : PLAYER_SHIFT_SPEED;
             m_horizontalMovementBlockTicks = HORIZONTAL_MOVEMENT_DELAY;
             SetVerticalCollision(level);
             if (isDivingFromSurface) {
@@ -204,10 +207,10 @@ void Player::UpdateUnderWater(float deltaTime, const Level& level)
         else {
             SetHorizontalCollision(level);
             if (IsShiftPressed()) {
-                speed = PLAYER_SHIFT_SPEED;
+                speed = m_isSharkChasing ? PLAYER_CHASE_SPEED : PLAYER_SHIFT_SPEED;
                 FastMovement(movement, speed, deltaTime);
             } else {
-                speed = PLAYER_SPEED;
+                speed = chaseSpeed;
                 SlowMovement(movement, speed, deltaTime);
             }
         }
@@ -296,7 +299,7 @@ void Player::UpdateRelax(float deltaTime, const Level& level)
 {
     m_animator.play(diver::Anim::Relax);
 
-    float speed = IsShiftPressed() ? PLAYER_SHIFT_SPEED : PLAYER_SPEED;
+    float speed = m_isSharkChasing ? PLAYER_CHASE_SPEED : (IsShiftPressed() ? PLAYER_SHIFT_SPEED : PLAYER_SPEED);
 
     sf::Vector2f movement(0.f, 0.f);
     if (IsLeftPressed()) {

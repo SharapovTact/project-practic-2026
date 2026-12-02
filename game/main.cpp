@@ -10,7 +10,8 @@
 #include "src/menu/main-menu.hpp"
 #include "src/audio/audio.hpp"
 #include "src/entity/world.hpp"
-#include "src/fish/perch.hpp"
+#include "src/enemy/fish/perch.hpp"
+#include "src/enemy/shark/shark.hpp"
 
 constexpr sf::Vector2f START_POS = {800.f, 700.f};
 
@@ -28,6 +29,7 @@ void SpawnFish() {
     world.Spawn<Perch>(sf::Vector2f{1300.f, 930.f}, 300.f);
     world.Spawn<Perch>(sf::Vector2f{2200.f, 1500.f}, 400.f);
     world.Spawn<Perch>(sf::Vector2f{1500.f, 2010.f}, 450.f);
+    world.Spawn<Shark>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 
 void Reset() {
@@ -108,7 +110,7 @@ int main()
         }
         else if (state == GameState::Play) {
             world.Update(deltaTime, level);
-            if (!world.HasShootableTargets()) {
+            if (StateManager::GetGameState() == GameState::Play && !world.HasVictoryTargets()) {
                 StateManager::SetGameState(GameState::Win);
             }
             const PlayerState playerState = character.GetState();
@@ -122,8 +124,10 @@ int main()
         }
         audio.Update(deltaTime, character, StateManager::GetGameState());
         hud.Update(
+            deltaTime,
             Player::GetOxygen(),
             StateManager::GetGameState(),
+            character.GetDeathCause(),
             character.CanShoot(),
             character.IsReloading(),
             character.GetAmmo()

@@ -92,7 +92,7 @@ public:
         m_timeMs += dt.asSeconds() * 1000.f * m_speed;
         while (m_timeMs >= static_cast<float>(d.ms[m_frame])) {
             m_timeMs -= static_cast<float>(d.ms[m_frame]);
-            if (m_frame + 1 < d.frames) ++m_frame;
+            if (m_frame + 1 < d.frames) m_frame++;
             else if (d.loop) m_frame = 0;
             else { m_finished = true; m_timeMs = 0.f; break; }
         }

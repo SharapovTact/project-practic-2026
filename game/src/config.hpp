@@ -9,6 +9,14 @@ constexpr float SCREEN_HEIGHT = 900.f;
 constexpr float SCREEN_WIDTH = 1600.f;
 constexpr float SURFACE_PROPORTION = 0.2f;
 
+constexpr float PLAYER_SPEED = 100.f;
+constexpr float PLAYER_SHIFT_SPEED = 120.f;
+constexpr float PLAYER_CHASE_SPEED = 300.f;
+
+constexpr float SHARK_PATROL_SPEED = 70.f;
+constexpr float SHARK_CHASE_SPEED = 150.f;
+constexpr float SHARK_FLEE_SPEED = 190.f;
+
 constexpr sf::Color BACKGROUND_COLOR = sf::Color(0, 76, 138);
 
 inline sf::String Utf8(const std::string& s)
