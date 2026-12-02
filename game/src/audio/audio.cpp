@@ -13,7 +13,7 @@ namespace {
     constexpr float ONESHOT_VOLUME        = 90.f;
     constexpr float RELAX_SWIM_ANIM_SPEED = 3.0f;
     constexpr float MOVEMENT_AUDIO_SPEED  = 0.7f;
-    constexpr int   LOOP_VOLUME_DELAY      = 100;
+    constexpr int   LOOP_VOLUME_DELAY     = 100;
 
     std::string PathTo(const char* name) { return std::string(SOUNDS_DIR) + name; }
 
@@ -161,6 +161,7 @@ void Audio::Update(float deltaTime, const Player& player, GameState gameState)
     switch (anim) {
         case diver::Anim::Swim: SetLoop(Loop::Swim, MOVEMENT_AUDIO_SPEED); break;
         case diver::Anim::Hover: SetLoop(Loop::Hover, 1.f); break;
+        case diver::Anim::Reload: SetLoop(Loop::Hover, 1.f); break;
         case diver::Anim::VerticalUp: SetLoop(Loop::Vertical, MOVEMENT_AUDIO_SPEED); break;
         case diver::Anim::VerticalDown: SetLoop(Loop::Vertical, MOVEMENT_AUDIO_SPEED); break;
         case diver::Anim::Idle: SetLoop(Loop::Idle, 1.f); break;

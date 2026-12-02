@@ -1,6 +1,11 @@
 #include "camera.hpp"
 #include "../level/level.hpp"
 #include "../config.hpp"
+#include <algorithm>
+
+constexpr float LOOK_DOWN_OFFSET = 250.f;
+constexpr float LOOK_UP_OFFSET   = 100.f;
+constexpr float LOOK_SPEED       = 3.f;
 
 Camera::Camera()
 {
@@ -8,9 +13,18 @@ Camera::Camera()
     m_view.setCenter({SCREEN_WIDTH / 2.f, SCREEN_HEIGHT / 2.f});
 }
 
-void Camera::Update(const sf::Vector2f& targetPos, const Level& level)
+void Camera::Update(float deltaTime, const sf::Vector2f& targetPos, const Level& level, CameraLook look)
 {
+    float targetOffset = 0.f;
+    if (look == CameraLook::Down) {
+        targetOffset = LOOK_DOWN_OFFSET;
+    } else if (look == CameraLook::Up) {
+        targetOffset = -LOOK_UP_OFFSET;
+    }
+    m_offsetY += (targetOffset - m_offsetY) * std::min(1.f, LOOK_SPEED * deltaTime);
+
     sf::Vector2f cameraPos = targetPos;
+    cameraPos.y += m_offsetY;
 
     float mapWidthPx = level.GetWidth() * level.GetTileSize();
     float mapHeightPx = level.GetHeight() * level.GetTileSize();

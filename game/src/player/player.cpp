@@ -7,15 +7,16 @@
 
 constexpr float OXYGEN_LESS_SPEED = 4.f;
 constexpr float OXYGEN_MORE_SPEED = 20.f;
-constexpr float PIXELS_PER_METER = 64.f;
+constexpr float PIXELS_PER_METER  = 64.f;
 
 constexpr const char* spritesSrc = "../../assets/player/";
 constexpr const char* sheetName  = "diver_sheet.png";
 
-float Player::m_oxygen_percent = 100;
+float Player::m_oxygen_percent = 100.f;
 
-Player::Player()
-    : m_sprite(m_textureSheet),
+Player::Player(World& world)
+    : m_world(world),
+      m_sprite(m_textureSheet),
       m_animator(m_sprite),
       m_currentState(PlayerState::UnderWater)
 {
@@ -39,20 +40,20 @@ float Player::GetOxygen() {
 }
 
 void Player::LessOxygen(float deltaTime) {
-    if (Player::m_oxygen_percent > 0) {
+    if (Player::m_oxygen_percent > 0.f) {
         Player::m_oxygen_percent -= OXYGEN_LESS_SPEED * deltaTime;
     }
-    if (Player::m_oxygen_percent < 0) {
-        Player::m_oxygen_percent = 0;
+    if (Player::m_oxygen_percent < 0.f) {
+        Player::m_oxygen_percent = 0.f;
     }
 }
 
 void Player::MoreOxygen(float deltaTime) {
-    if (Player::m_oxygen_percent < 100) {
+    if (Player::m_oxygen_percent < 100.f) {
         Player::m_oxygen_percent += OXYGEN_MORE_SPEED * deltaTime;
     }
-    if (Player::m_oxygen_percent > 100) {
-        Player::m_oxygen_percent = 100;
+    if (Player::m_oxygen_percent > 100.f) {
+        Player::m_oxygen_percent = 100.f;
     }
 }
 
@@ -66,10 +67,20 @@ sf::FloatRect Player::GetGlobalBounds() const
     return getTransform().transformRect(m_sprite.getGlobalBounds());
 }
 
-void Player::SetState(PlayerState newState) { 
-    m_currentState = newState; 
+void Player::SetState(PlayerState newState) {
+    m_currentState = newState;
+    UpdateShootAvailability();
 }
+
 PlayerState Player::GetState() const { return m_currentState; }
+
+float Player::GetReloadProgress() const
+{
+    if (!m_isReloading) {
+        return m_ammo > 0 ? 1.f : 0.f;
+    }
+    return std::clamp(m_reloadTimer / RELOAD_DURATION, 0.f, 1.f);
+}
 
 void Player::ApplyFacing() {
     m_sprite.setScale({m_lastHorizontalPositionIsRight ? 1.f : -1.f, 1.f});
@@ -94,8 +105,8 @@ float Player::GetDepth(const Level& level) const
     return std::max(0.f, (y - FindWaterSurfaceY(level)) / PIXELS_PER_METER);
 }
 
-void UpdateGameState() {
-    if (Player::GetOxygen() == 0) {
+static void UpdateGameState() {
+    if (Player::GetOxygen() == 0.f) {
         StateManager::SetGameState(GameState::GameOver);
     }
 }
@@ -118,8 +129,15 @@ void Player::Update(float deltaTime, const Level& level)
             break;
     }
 
+    UpdateShootAvailability();
+
     m_animator.update(sf::seconds(deltaTime));
-    m_sprite.setPosition(m_animator.rootOffset());
+
+    const float dir = m_lastHorizontalPositionIsRight ? 1.f : -1.f;
+    sf::Vector2f offset = m_animator.rootOffset();
+    offset.x *= dir;
+    m_sprite.setPosition(offset);
+    m_sprite.setRotation(sf::degrees(m_animator.reloadTiltDeg() * dir));
 
     UpdateGameState();
 }
@@ -128,4 +146,22 @@ void Player::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
     states.transform *= getTransform();
     target.draw(m_sprite, states);
+
+    if (m_isReloading) {
+        const float progress = GetReloadProgress();
+        constexpr float BAR_W = 46.f;
+        constexpr float BAR_H = 5.f;
+
+        sf::RectangleShape barBg({BAR_W, BAR_H});
+        barBg.setPosition({-BAR_W / 2.f, -48.f});
+        barBg.setFillColor(sf::Color(0, 0, 0, 150));
+        barBg.setOutlineThickness(1.f);
+        barBg.setOutlineColor(sf::Color(255, 255, 255, 160));
+        target.draw(barBg, states);
+
+        sf::RectangleShape barFill({BAR_W * progress, BAR_H});
+        barFill.setPosition({-BAR_W / 2.f, -48.f});
+        barFill.setFillColor(sf::Color(110, 215, 255, 230));
+        target.draw(barFill, states);
+    }
 }

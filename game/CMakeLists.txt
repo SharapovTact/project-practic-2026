@@ -14,11 +14,15 @@ add_executable(app
     src/player/player-collision.cpp
     src/level/level.cpp
     src/level/level-textures.cpp
+    src/background/parallax-background.cpp
     src/camera/camera.cpp
     src/state-manager/state-manager.cpp
     src/menu/main-menu.cpp
     src/hud/hud.cpp
     src/audio/audio.cpp
+    src/entity/world.cpp
+    src/fish/perch.cpp
+    src/harpoon/harpoon.cpp
 )
 
 if (MSVC)

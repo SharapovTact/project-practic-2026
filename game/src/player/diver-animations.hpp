@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <algorithm>
 #include <array>
 
 namespace diver {
@@ -13,19 +14,20 @@ enum class Anim {
     VerticalDown,
     Idle,
     Dive,
-    Relax
+    Relax,
+    Reload
 };
 
 struct AnimDef {
     int row;
     int frames;
     bool loop;
-    sf::Vector2f origin; 
-    int waterline; 
-    std::array<int, 12> ms;  
+    sf::Vector2f origin;
+    int waterline;
+    std::array<int, 12> ms;
 };
 
-inline constexpr std::array<AnimDef, 7> kAnims = {{
+inline constexpr std::array<AnimDef, 8> kAnims = {{
     /* Swim         */ { 0,  8, true , {57.f, 63.f},  -1, {80, 80, 80, 80, 80, 80, 80, 80, 0, 0, 0, 0} },
     /* Hover        */ { 1,  8, true , {57.f, 63.f},  -1, {140, 140, 140, 140, 140, 140, 140, 140, 0, 0, 0, 0} },
     /* VerticalUp   */ { 2,  8, true , {67.f, 73.f},  -1, {90, 90, 90, 90, 90, 90, 90, 90, 0, 0, 0, 0} },
@@ -33,9 +35,27 @@ inline constexpr std::array<AnimDef, 7> kAnims = {{
     /* Idle         */ { 4,  8, true , {65.f, 69.f},  44, {150, 150, 150, 150, 150, 150, 150, 150, 0, 0, 0, 0} },
     /* Dive         */ { 5, 12, false, {57.f, 63.f},  58, {140, 90, 90, 160, 90, 90, 110, 90, 90, 100, 90, 90} },
     /* Relax        */ { 6,  8, true , {57.f, 63.f},  58, {180, 180, 180, 180, 180, 180, 180, 180, 0, 0, 0, 0} },
+    /* Reload       */ { 7,  8, false, {57.f, 63.f},  -1, {140, 140, 140, 140, 140, 140, 140, 140, 0, 0, 0, 0} },
 }};
 
-inline constexpr std::array<float, 12> kDiveRootDy = { 0.f, -2.f, -4.f, -6.f, -6.f, -4.f, 2.f, 10.f, 20.f, 32.f, 48.f, 64.f };
+inline constexpr std::array<float, 12> kDiveRootDy = {
+    0.f, -2.f, -4.f, -6.f, -6.f, -4.f, 2.f, 10.f, 20.f, 32.f, 48.f, 64.f
+};
+
+inline constexpr std::array<sf::Vector2f, 8> kReloadRootOffset = {{
+    { 0.f,  0.f},
+    {-2.f,  1.f},
+    {-4.f,  2.f},
+    {-6.f,  3.f},
+    {-7.f,  3.f},
+    {-2.f, -1.f},
+    {-1.f,  0.f},
+    { 0.f,  0.f}
+}};
+
+inline constexpr std::array<float, 8> kReloadTiltDeg = {
+    0.f, 4.f, 8.f, 11.f, 12.f, -3.f, 1.f, 0.f
+};
 
 inline const AnimDef& def(Anim a) { return kAnims[static_cast<std::size_t>(a)]; }
 
@@ -50,10 +70,10 @@ public:
 
     void play(Anim a, bool restart = false) {
         if (a == m_anim && !restart) return;
-        m_anim = a; 
-        m_frame = 0; 
-        m_timeMs = 0.f; 
-        m_finished = false; 
+        m_anim = a;
+        m_frame = 0;
+        m_timeMs = 0.f;
+        m_finished = false;
         m_speed = 1.f;
         apply();
     }
@@ -72,7 +92,20 @@ public:
     }
 
     sf::Vector2f rootOffset() const {
-        return m_anim == Anim::Dive ? sf::Vector2f{0.f, kDiveRootDy[m_frame]} : sf::Vector2f{};
+        if (m_anim == Anim::Dive) {
+            return {0.f, kDiveRootDy[m_frame]};
+        }
+        if (m_anim == Anim::Reload) {
+            return kReloadRootOffset[std::min(m_frame, 7)];
+        }
+        return {};
+    }
+
+    float reloadTiltDeg() const {
+        if (m_anim == Anim::Reload) {
+            return kReloadTiltDeg[std::min(m_frame, 7)];
+        }
+        return 0.f;
     }
 
     void setSpeed(float speed) { m_speed = speed; }
@@ -85,7 +118,11 @@ public:
 private:
     void apply() {
         const AnimDef& d = def(m_anim);
-        m_sprite.setTextureRect(sf::IntRect({m_frame * kCell, d.row * kCell}, {kCell, kCell}));
+        int row = d.row;
+        if (m_anim == Anim::Reload && m_sprite.getTexture().getSize().y < 8 * kCell) {
+            row = 1;
+        }
+        m_sprite.setTextureRect(sf::IntRect({m_frame * kCell, row * kCell}, {kCell, kCell}));
         m_sprite.setOrigin(d.origin);
     }
 
@@ -98,4 +135,3 @@ private:
 };
 
 }
-

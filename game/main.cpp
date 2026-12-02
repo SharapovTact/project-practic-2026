@@ -1,6 +1,7 @@
 #include <SFML/Graphics.hpp>
 #include "src/player/player.hpp"
 #include "src/level/level.hpp"
+#include "src/background/parallax-background.hpp"
 #include "src/camera/camera.hpp"
 #include "src/config.hpp"
 #include "src/state-manager/state-manager.hpp"
@@ -8,6 +9,8 @@
 #include "src/level/level-textures.hpp"
 #include "src/menu/main-menu.hpp"
 #include "src/audio/audio.hpp"
+#include "src/entity/world.hpp"
+#include "src/fish/perch.hpp"
 
 constexpr sf::Vector2f START_POS = {800.f, 700.f};
 
@@ -15,19 +18,41 @@ LevelTextures levelTextures;
 MainMenu mainMenu(levelTextures);
 HUD hud;
 Level level(levelTextures);
-Player character;
-// Переделать звуки, как будто песок в майне копаешь
-// Сделать вертикальный хитбокс, блокировать при колизии боков
+ParallaxBackground parallaxBackground;
+World world;
+Player& character = world.Spawn<Player>(world);
+
 bool debugDraw = false;
+
+void SpawnFish() {
+    world.Spawn<Perch>(sf::Vector2f{1300.f, 930.f}, 300.f);
+    world.Spawn<Perch>(sf::Vector2f{2200.f, 1500.f}, 400.f);
+    world.Spawn<Perch>(sf::Vector2f{1500.f, 2010.f}, 450.f);
+}
 
 void Reset() {
     character.Reset(START_POS);
     StateManager::SetGameState(GameState::Menu);
 }
 
+CameraLook GetCameraLook(const Player& player)
+{
+    const PlayerState state = player.GetState();
+    const diver::Anim anim = player.GetAnim();
+
+    if (state == PlayerState::Relax || state == PlayerState::Dive || anim == diver::Anim::VerticalDown) {
+        return CameraLook::Down;
+    }
+    if (anim == diver::Anim::VerticalUp) {
+        return CameraLook::Up;
+    }
+    return CameraLook::Center;
+}
+
 int main()
 {
     Reset();
+    SpawnFish();
     sf::Vector2u windowSize(
         static_cast<unsigned int>(SCREEN_WIDTH),
         static_cast<unsigned int>(SCREEN_HEIGHT)
@@ -35,7 +60,7 @@ int main()
 
     sf::RenderWindow window(sf::VideoMode(windowSize), "SFML Test");
     sf::Clock clock;
-    
+
     character.setPosition(START_POS);
 
     Camera camera;
@@ -44,19 +69,19 @@ int main()
     while (window.isOpen())
     {
         float deltaTime = clock.restart().asSeconds();
-        
+
         while (const std::optional<sf::Event> event = window.pollEvent())
         {
             if (event->is<sf::Event::Closed>())
             {
                 window.close();
-            } 
+            }
             if (StateManager::GetGameState() == GameState::Menu) {
                 if (mainMenu.HandleEvent(*event, window)) {
                     StateManager::SetGameState(GameState::Play);
                 }
             }
-            if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) 
+            if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>())
             {
                 if (keyPressed->code == sf::Keyboard::Key::F1) {
                     debugDraw = !debugDraw;
@@ -69,7 +94,7 @@ int main()
                     }
                     else if (gameState == GameState::Pause) {
                         StateManager::SetGameState(GameState::Play);
-                    } 
+                    }
                     if (gameState == GameState::GameOver || gameState == GameState::Win) {
                         Reset();
                     }
@@ -81,13 +106,24 @@ int main()
             mainMenu.Update(window);
         }
         else if (state == GameState::Play) {
-            character.Update(deltaTime, level);
+            world.Update(deltaTime, level);
+            parallaxBackground.Update(deltaTime);
             const PlayerState playerState = character.GetState();
-            hud.UpdateView(deltaTime, playerState == PlayerState::UnderWater || playerState == PlayerState::Dive || playerState == PlayerState::Relax, character.GetDepth(level));
-            camera.Update(character.getPosition(), level);
+            hud.UpdateView(
+                deltaTime,
+                playerState == PlayerState::UnderWater || playerState == PlayerState::Dive || playerState == PlayerState::Relax,
+                character.GetDepth(level)
+            );
+            camera.Update(deltaTime, character.getPosition(), level, GetCameraLook(character));
         }
         audio.Update(deltaTime, character, StateManager::GetGameState());
-        hud.Update(Player::GetOxygen(), StateManager::GetGameState());
+        hud.Update(
+            Player::GetOxygen(),
+            StateManager::GetGameState(),
+            character.CanShoot(),
+            character.IsReloading(),
+            character.GetAmmo()
+        );
 
         window.clear(BACKGROUND_COLOR);
 
@@ -97,10 +133,11 @@ int main()
         else {
             window.setView(camera.GetView());
 
+            parallaxBackground.Draw(window, camera.GetView(), level);
             window.draw(level);
-            window.draw(character);
+            window.draw(world);
             if (debugDraw) {
-                character.DrawDebug(window);  
+                character.DrawDebug(window);
             }
             hud.Draw(window);
         }

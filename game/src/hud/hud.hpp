@@ -7,21 +7,21 @@ class HUD
 public:
     HUD();
 
-    void Update(float oxygenPercent, GameState state);
-
+    void Update(float oxygenPercent, GameState state, bool canShoot, bool isReloading, int ammo);
     void Draw(sf::RenderWindow& window);
-     void UpdateView(float deltaTime, bool underwater, float depthMeters);
+    void UpdateView(float deltaTime, bool underwater, float depthMeters);
 
 private:
     void DrawOverlay(sf::RenderWindow& window);
 
     sf::Font m_font;
     sf::Text m_oxygenText;
+    sf::Text m_depthText;
+    sf::Text m_harpoonText;
     sf::Text m_stateText;
     sf::RectangleShape m_dimOverlay;
     GameState m_currentState;
-    sf::Text m_depthText;
-    float    m_depth = 0.f;
+    float m_depth = 0.f;
 
     sf::Shader m_vignette;
     bool  m_vignetteReady = false;

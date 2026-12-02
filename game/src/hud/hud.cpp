@@ -2,13 +2,14 @@
 #include "../config.hpp"
 #include <iostream>
 #include <string>
-#include <algorithm>    
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 namespace {
     constexpr const char*  FONT_PATH = "../../assets/fonts/arial.ttf";
     constexpr unsigned int OXYGEN_FONT_SIZE = 24;
-    constexpr unsigned int STATE_FONT_SIZE = 64;
+    constexpr unsigned int STATE_FONT_SIZE  = 64;
     constexpr float MARGIN = 20.f;
     constexpr float DEPTH_LIGHT_FALLOFF = 15.f;
     const sf::Color DEEP_TINT = sf::Color(0, 6, 16, 200);
@@ -35,6 +36,7 @@ namespace {
     constexpr float VIEW_FADE_SPEED = 2.f;
     const sf::Color SURFACE_TINT    = sf::Color(0, 0, 0, 25);
     const sf::Color UNDERWATER_TINT = sf::Color(0, 28, 60, 70);
+
     sf::Color LerpColor(sf::Color a, sf::Color b, float t)
     {
         auto mix = [t](std::uint8_t x, std::uint8_t y) {
@@ -44,27 +46,31 @@ namespace {
     }
 }
 
-HUD::HUD(): 
-    m_oxygenText(m_font, "", OXYGEN_FONT_SIZE), 
-    m_depthText (m_font, "", OXYGEN_FONT_SIZE),
-    m_stateText (m_font, "", STATE_FONT_SIZE), 
+HUD::HUD():
+    m_oxygenText (m_font, "", OXYGEN_FONT_SIZE),
+    m_depthText  (m_font, "", OXYGEN_FONT_SIZE),
+    m_harpoonText(m_font, "", OXYGEN_FONT_SIZE),
+    m_stateText  (m_font, "", STATE_FONT_SIZE),
     m_currentState(GameState::Play),
     m_maskSprite(m_maskTexture)
 {
-    if (!m_font.openFromFile(FONT_PATH)) { 
+    if (!m_font.openFromFile(FONT_PATH)) {
         std::cerr << "Ошибка: не удалось загрузить шрифт '" << FONT_PATH << "'\n";
     }
     m_maskLoaded = m_maskTexture.loadFromFile(MASK_PATH);
     if (!m_maskLoaded) {
         std::cerr << "Ошибка: не удалось загрузить маску '" << MASK_PATH << "'\n";
     }
-    m_maskSprite.setTexture(m_maskTexture, true);   
-
-     m_depthText.setFillColor(sf::Color::White);
-    m_depthText.setPosition({MARGIN, MARGIN + OXYGEN_FONT_SIZE + 10.f});
+    m_maskSprite.setTexture(m_maskTexture, true);
 
     m_oxygenText.setFillColor(sf::Color::White);
     m_oxygenText.setPosition({MARGIN, MARGIN});
+
+    m_depthText.setFillColor(sf::Color::White);
+    m_depthText.setPosition({MARGIN, MARGIN + OXYGEN_FONT_SIZE + 10.f});
+
+    m_harpoonText.setFillColor(sf::Color::White);
+    m_harpoonText.setPosition({MARGIN, MARGIN + (OXYGEN_FONT_SIZE + 10.f) * 2.f});
 
     m_stateText.setFillColor(sf::Color::White);
 
@@ -75,13 +81,29 @@ HUD::HUD():
     }
 }
 
-void HUD::Update(float oxygenPercent, GameState state)
+void HUD::Update(float oxygenPercent, GameState state, bool canShoot, bool isReloading, int ammo)
 {
     m_currentState = state;
     m_oxygen = oxygenPercent;
     m_oxygenText.setString(
         Utf8("Кислород: " + std::to_string(static_cast<int>(oxygenPercent)) + "%")
     );
+
+    if (isReloading) {
+        m_harpoonText.setString(Utf8("Гарпун: Перезарядка..."));
+        m_harpoonText.setFillColor(sf::Color(120, 220, 255));
+    } else if (ammo > 0) {
+        if (canShoot) {
+            m_harpoonText.setString(Utf8("Гарпун: Готов [ЛКМ / F]"));
+            m_harpoonText.setFillColor(sf::Color::White);
+        } else {
+            m_harpoonText.setString(Utf8("Гарпун: Заряжен"));
+            m_harpoonText.setFillColor(sf::Color(200, 200, 200));
+        }
+    } else {
+        m_harpoonText.setString(Utf8("Гарпун: Пусто [R — перезарядка]"));
+        m_harpoonText.setFillColor(sf::Color(255, 200, 90));
+    }
 }
 
 void HUD::UpdateView(float deltaTime, bool underwater, float depthMeters)
@@ -139,6 +161,7 @@ void HUD::Draw(sf::RenderWindow& window)
 
     window.draw(m_oxygenText);
     window.draw(m_depthText);
+    window.draw(m_harpoonText);
 
     if (m_currentState != GameState::Play) {
         DrawOverlay(window);
@@ -158,14 +181,16 @@ void HUD::DrawOverlay(sf::RenderWindow& window)
         case GameState::Menu:
             text = "Главное меню";
             break;
-        case GameState::Pause:    
-            text = "Пауза";    
+        case GameState::Pause:
+            text = "Пауза";
             break;
-        case GameState::GameOver: 
-            text = "Утонул\nНажми ESCAPE"; 
+        case GameState::GameOver:
+            text = "Утонул\nНажми ESCAPE";
             break;
-        case GameState::Win:      
-            text = "Ты победил";   
+        case GameState::Win:
+            text = "Ты победил";
+            break;
+        case GameState::Play:
             break;
     }
     m_stateText.setString(Utf8(text));
