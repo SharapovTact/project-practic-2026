@@ -6,7 +6,6 @@
 #include <iostream>
 #include <string>
 
-constexpr float OXYGEN_LESS_SPEED = 2.f;
 constexpr float OXYGEN_MORE_SPEED = 20.f;
 constexpr float PIXELS_PER_METER  = 64.f;
 
@@ -26,8 +25,6 @@ Player::Player(World& world)
       m_currentState(PlayerState::UnderWater)
 {
     const std::string sheetPath = std::string(spritesSrc) + sheetName;
-    m_horizontalMovementBlockTicks = 0;
-
     if (!m_textureSheet.loadFromFile(sheetPath)) {
         std::cerr << ConsoleUtf8("Ошибка: не удалось загрузить текстуру '" + sheetPath + "'\n");
     }
@@ -53,7 +50,7 @@ Player::Player(World& world)
     ApplyFacing();
     m_animator.play(diver::Anim::Hover, true);
 
-    m_hitbox = {-HORIZONTAL_HITBOX / 2.f, HORIZONTAL_HITBOX};
+    m_hitbox = {-PLAYER_HORIZONTAL_HITBOX / 2.f, PLAYER_HORIZONTAL_HITBOX};
 }
 
 float Player::GetOxygen() {
@@ -62,7 +59,7 @@ float Player::GetOxygen() {
 
 void Player::LessOxygen(float deltaTime) {
     if (Player::m_oxygen_percent > 0.f) {
-        Player::m_oxygen_percent -= OXYGEN_LESS_SPEED * deltaTime;
+        Player::m_oxygen_percent -= PLAYER_OXYGEN_DRAIN_SPEED * deltaTime;
     }
     if (Player::m_oxygen_percent < 0.f) {
         Player::m_oxygen_percent = 0.f;
@@ -114,7 +111,7 @@ float Player::GetReloadProgress() const
     if (!m_isReloading) {
         return m_ammo > 0 ? 1.f : 0.f;
     }
-    return std::clamp(m_reloadTimer / RELOAD_DURATION, 0.f, 1.f);
+    return std::clamp(m_reloadTimer / PLAYER_RELOAD_DURATION, 0.f, 1.f);
 }
 
 void Player::ApplyFacing() {
@@ -129,6 +126,15 @@ void Player::SetRightSprite() {
 void Player::SetLeftSprite() {
     m_lastHorizontalPositionIsRight = false;
     ApplyFacing();
+}
+
+void Player::SetAimWorldX(float worldX)
+{
+    if (worldX < getPosition().x) {
+        SetLeftSprite();
+    } else if (worldX > getPosition().x) {
+        SetRightSprite();
+    }
 }
 
 float Player::GetDepth(const Level& level) const

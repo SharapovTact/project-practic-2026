@@ -1,29 +1,30 @@
-#include "shark.hpp"
+#include "vodyanoy.hpp"
 #include "../../config.hpp"
 #include "../../level/level.hpp"
 #include "../../player/player.hpp"
-#include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <string>
 
 namespace {
-    constexpr const char* SHARK_TEXTURE_PATH = "../../assets/shark/shark.png";
+    constexpr const char* VODYANOY_TEXTURE_PATH = "../../assets/vodyanoy/vodyanoy.png";
     constexpr int FRAME_WIDTH = 128;
-    constexpr int FRAME_HEIGHT = 64;
+    constexpr int FRAME_HEIGHT = 128;
     constexpr float DETECTION_RADIUS = 700.f;
     constexpr float FLEE_DURATION = 5.f;
     constexpr float ANIMATION_FPS = 4.f;
-    constexpr sf::Vector2f HITBOX_SIZE = {108.f, 42.f};
+    constexpr sf::Vector2f HORIZONTAL_HITBOX_SIZE = {88.f, 70.f};
+    constexpr sf::Vector2f VERTICAL_HITBOX_SIZE = {70.f, 104.f};
 
-    const sf::Texture& SharkTexture()
+    const sf::Texture& VodyanoyTexture()
     {
         static sf::Texture texture;
         static bool loaded = false;
         if (!loaded) {
             loaded = true;
-            if (!texture.loadFromFile(SHARK_TEXTURE_PATH)) {
-                std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить текстуру '") + SHARK_TEXTURE_PATH + "'\n");
+            if (!texture.loadFromFile(VODYANOY_TEXTURE_PATH)) {
+                std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить текстуру '") + VODYANOY_TEXTURE_PATH + "'\n");
             }
         }
         return texture;
@@ -44,28 +45,35 @@ namespace {
     }
 }
 
-Shark::Shark(Player& player, sf::Vector2f position, float patrolDistance)
+Vodyanoy::Vodyanoy(Player& player, sf::Vector2f position, float patrolDistance)
     : m_player(player),
-      m_sprite(SharkTexture()),
+      m_sprite(VodyanoyTexture()),
       m_spawnPosition(position),
       m_patrolDistance(patrolDistance)
 {
     m_sprite.setOrigin({FRAME_WIDTH / 2.f, FRAME_HEIGHT / 2.f});
     setPosition(position);
-    UpdateSprite();
+    UpdateSprite({1.f, 0.f});
 }
 
-sf::FloatRect Shark::GetHitbox() const
+sf::Vector2f Vodyanoy::GetHitboxSize() const
 {
-    const sf::FloatRect local({-HITBOX_SIZE.x / 2.f, -HITBOX_SIZE.y / 2.f}, HITBOX_SIZE);
+    return m_vertical ? VERTICAL_HITBOX_SIZE : HORIZONTAL_HITBOX_SIZE;
+}
+
+sf::FloatRect Vodyanoy::GetHitbox() const
+{
+    const sf::Vector2f size = GetHitboxSize();
+    const sf::FloatRect local({-size.x / 2.f, -size.y / 2.f}, size);
     return getTransform().transformRect(local);
 }
 
-bool Shark::CanOccupy(sf::Vector2f position, const Level& level) const
+bool Vodyanoy::CanOccupy(sf::Vector2f position, const Level& level) const
 {
+    const sf::Vector2f size = GetHitboxSize();
     const sf::FloatRect bounds(
-        {position.x - HITBOX_SIZE.x / 2.f, position.y - HITBOX_SIZE.y / 2.f},
-        HITBOX_SIZE
+        {position.x - size.x / 2.f, position.y - size.y / 2.f},
+        size
     );
     const int startX = static_cast<int>(std::floor(bounds.position.x / level.GetTileSize()));
     const int endX = static_cast<int>(std::floor((bounds.position.x + bounds.size.x) / level.GetTileSize()));
@@ -82,7 +90,7 @@ bool Shark::CanOccupy(sf::Vector2f position, const Level& level) const
     return true;
 }
 
-void Shark::MoveWithCollisions(sf::Vector2f movement, const Level& level)
+void Vodyanoy::MoveWithCollisions(sf::Vector2f movement, const Level& level)
 {
     sf::Vector2f position = getPosition();
     const sf::Vector2f horizontal = {position.x + movement.x, position.y};
@@ -97,7 +105,7 @@ void Shark::MoveWithCollisions(sf::Vector2f movement, const Level& level)
     setPosition(position);
 }
 
-sf::Vector2f Shark::FindFleeDirection(const Level& level) const
+sf::Vector2f Vodyanoy::FindFleeDirection(const Level& level) const
 {
     const sf::Vector2f away = Normalize(getPosition() - m_player.getPosition());
     const sf::Vector2f perpendicular = {-away.y, away.x};
@@ -115,52 +123,66 @@ sf::Vector2f Shark::FindFleeDirection(const Level& level) const
     return -away;
 }
 
-void Shark::OnHarpoonHit()
+void Vodyanoy::OnHarpoonHit()
 {
     m_health--;
     if (m_health <= 0) {
-        m_player.SetSharkChasing(false);
+        m_player.SetVodyanoyChasing(false);
+        m_player.SetVodyanoyDistance(std::numeric_limits<float>::infinity());
         Kill();
         return;
     }
     m_wounded = true;
     m_state = State::Flee;
     m_fleeTimer = FLEE_DURATION;
-    UpdateSprite();
+    UpdateSprite({m_facingDirection, 0.f});
 }
 
-void Shark::UpdateSprite()
+void Vodyanoy::UpdateSprite(sf::Vector2f direction)
 {
+    if (std::abs(direction.y) > std::abs(direction.x)) {
+        m_vertical = true;
+        if (direction.y != 0.f) {
+            m_verticalDirection = direction.y > 0.f ? -1.f : 1.f;
+        }
+    } else if (std::abs(direction.x) > 0.0001f) {
+        m_vertical = false;
+        m_facingDirection = direction.x > 0.f ? 1.f : -1.f;
+    }
+
     const int frame = static_cast<int>(m_time * ANIMATION_FPS) % 2;
-    const int row = m_wounded ? 1 : 0;
+    const int row = (m_wounded ? 2 : 0) + (m_vertical ? 1 : 0);
     m_sprite.setTextureRect(sf::IntRect({frame * FRAME_WIDTH, row * FRAME_HEIGHT}, {FRAME_WIDTH, FRAME_HEIGHT}));
-    m_sprite.setScale({m_facingDirection, 1.f});
+    m_sprite.setScale(m_vertical
+        ? sf::Vector2f{m_facingDirection, m_verticalDirection}
+        : sf::Vector2f{m_facingDirection, 1.f});
 }
 
-void Shark::Update(float deltaTime, const Level& level)
+void Vodyanoy::Update(float deltaTime, const Level& level)
 {
     m_time += deltaTime;
     const sf::Vector2f toPlayer = m_player.getPosition() - getPosition();
     const float distance = Length(toPlayer);
+    m_player.SetVodyanoyDistance(distance);
     sf::Vector2f direction;
-    float speed = SHARK_PATROL_SPEED;
+    float speed = VODYANOY_PATROL_SPEED;
 
     if (m_state == State::Flee) {
-        m_player.SetSharkChasing(false);
+        m_player.SetVodyanoyChasing(false);
         m_fleeTimer -= deltaTime;
         direction = FindFleeDirection(level);
-        speed = SHARK_FLEE_SPEED;
+        speed = VODYANOY_FLEE_SPEED;
         if (m_fleeTimer <= 0.f) {
             m_state = State::Patrol;
         }
     } else if (!m_player.IsDead() && distance <= DETECTION_RADIUS) {
         m_state = State::Chase;
-        m_player.SetSharkChasing(true);
+        m_player.SetVodyanoyChasing(true);
         direction = Normalize(toPlayer);
-        speed = SHARK_CHASE_SPEED;
+        speed = VODYANOY_CHASE_SPEED;
     } else {
         m_state = State::Patrol;
-        m_player.SetSharkChasing(false);
+        m_player.SetVodyanoyChasing(false);
         if (getPosition().x <= m_spawnPosition.x - m_patrolDistance) {
             m_patrolDirection = 1.f;
         } else if (getPosition().x >= m_spawnPosition.x + m_patrolDistance) {
@@ -169,18 +191,15 @@ void Shark::Update(float deltaTime, const Level& level)
         direction = {m_patrolDirection, 0.f};
     }
 
-    if (direction.x != 0.f) {
-        m_facingDirection = direction.x > 0.f ? 1.f : -1.f;
-    }
+    UpdateSprite(direction);
     MoveWithCollisions(direction * speed * deltaTime, level);
-    UpdateSprite();
 
     if (!m_player.IsDead() && GetHitbox().findIntersection(m_player.GetHitbox()).has_value()) {
-        m_player.Die(DeathCause::Shark);
+        m_player.Die(DeathCause::Vodyanoy);
     }
 }
 
-void Shark::draw(sf::RenderTarget& target, sf::RenderStates states) const
+void Vodyanoy::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
     states.transform *= getTransform();
     target.draw(m_sprite, states);

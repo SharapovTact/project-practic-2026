@@ -8,7 +8,7 @@ static sf::FloatRect MakeHitbox(sf::Vector2f size)
 
 bool Player::CanChangeHitbox(const sf::FloatRect& newHitbox, const Level& level) const
 {
-    sf::FloatRect big = MakeHitbox(BIG_HITBOX);
+    sf::FloatRect big = MakeHitbox(PLAYER_HITBOX_CLEARANCE);
     big.position += getPosition();
     if (!CheckTileCollision(big, level, TileType::Ground)) {
         return true;
@@ -20,7 +20,7 @@ bool Player::CanChangeHitbox(const sf::FloatRect& newHitbox, const Level& level)
 }
 
 void Player::SetVerticalCollision(const Level& level) {
-    const sf::FloatRect newHitbox = MakeHitbox(VERTICAL_HITBOX);
+    const sf::FloatRect newHitbox = MakeHitbox(PLAYER_VERTICAL_HITBOX);
     if (m_hitboxOrientation != HitboxOrientation::Vertical && CanChangeHitbox(newHitbox, level)) {
         m_hitbox = newHitbox;
         m_hitboxOrientation = HitboxOrientation::Vertical;
@@ -28,7 +28,7 @@ void Player::SetVerticalCollision(const Level& level) {
 }
 
 void Player::SetHorizontalCollision(const Level& level) {
-    const sf::FloatRect newHitbox = MakeHitbox(HORIZONTAL_HITBOX);
+    const sf::FloatRect newHitbox = MakeHitbox(PLAYER_HORIZONTAL_HITBOX);
     if (m_hitboxOrientation != HitboxOrientation::Horizontal && CanChangeHitbox(newHitbox, level)) {
         m_hitbox = newHitbox;
         m_hitboxOrientation = HitboxOrientation::Horizontal;
@@ -64,7 +64,7 @@ float Player::FindWaterSurfaceY(const Level& level) const
 
 void Player::DrawDebug(sf::RenderTarget& target) const
 {
-    sf::FloatRect big = MakeHitbox(BIG_HITBOX);
+    sf::FloatRect big = MakeHitbox(PLAYER_HITBOX_CLEARANCE);
     big.position += getPosition();
 
     sf::RectangleShape bigShape(big.size);

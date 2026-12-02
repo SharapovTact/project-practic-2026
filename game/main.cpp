@@ -11,7 +11,7 @@
 #include "src/audio/audio.hpp"
 #include "src/entity/world.hpp"
 #include "src/enemy/fish/perch.hpp"
-#include "src/enemy/shark/shark.hpp"
+#include "src/enemy/vodyanoy/vodyanoy.hpp"
 
 constexpr sf::Vector2f START_POS = {800.f, 700.f};
 
@@ -25,17 +25,17 @@ Player& character = world.Spawn<Player>(world);
 
 bool debugDraw = false;
 
-void SpawnFish() {
+void SpawnEnemies() {
     world.Spawn<Perch>(sf::Vector2f{1300.f, 930.f}, 300.f);
     world.Spawn<Perch>(sf::Vector2f{2200.f, 1500.f}, 400.f);
     world.Spawn<Perch>(sf::Vector2f{1500.f, 2010.f}, 450.f);
-    world.Spawn<Shark>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
+    world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 
 void Reset() {
     world.ClearTargetsAndHarpoons();
     character.Reset(START_POS);
-    SpawnFish();
+    SpawnEnemies();
     StateManager::SetGameState(GameState::Menu);
 }
 
@@ -109,6 +109,8 @@ int main()
             mainMenu.Update(window);
         }
         else if (state == GameState::Play) {
+            const sf::Vector2f mouseWorld = window.mapPixelToCoords(sf::Mouse::getPosition(window), camera.GetView());
+            character.SetAimWorldX(mouseWorld.x);
             world.Update(deltaTime, level);
             if (StateManager::GetGameState() == GameState::Play && !world.HasVictoryTargets()) {
                 StateManager::SetGameState(GameState::Win);

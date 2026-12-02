@@ -1,14 +1,12 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <limits>
 #include "diver-animations.hpp"
+#include "../config.hpp"
 #include "../entity/entity.hpp"
 
 enum class TileType;
 class World;
-
-constexpr sf::Vector2f HORIZONTAL_HITBOX = {100.f, 30.f};
-constexpr sf::Vector2f VERTICAL_HITBOX   = {30.f, 100.f};
-constexpr sf::Vector2f BIG_HITBOX        = {108.f, 108.f};
 
 enum class HitboxOrientation {
     Horizontal,
@@ -26,23 +24,24 @@ enum class PlayerState
 enum class DeathCause
 {
     None,
-    Shark,
+    Vodyanoy,
     Suffocation
 };
 
 class Player : public Entity
 {
 public:
-    static constexpr int   MAX_AMMO        = 1;
-    static constexpr float RELOAD_DURATION = 1.12f;
-
     explicit Player(World& world);
     void Update(float deltaTime, const Level& level) override;
     void Reset(sf::Vector2f startPosition);
     void Die(DeathCause cause);
     bool IsDead() const { return m_isDead; }
     DeathCause GetDeathCause() const { return m_deathCause; }
-    void SetSharkChasing(bool isChasing) { m_isSharkChasing = isChasing; }
+    void SetVodyanoyChasing(bool isChasing) { m_isVodyanoyChasing = isChasing; }
+    bool IsVodyanoyChasing() const { return m_isVodyanoyChasing; }
+    void SetVodyanoyDistance(float distance) { m_vodyanoyDistance = distance; }
+    float GetVodyanoyDistance() const { return m_vodyanoyDistance; }
+    void SetAimWorldX(float worldX);
 
     sf::FloatRect GetHitbox() const override;
     sf::FloatRect GetLocalHitbox() const { return m_hitbox; }
@@ -92,9 +91,6 @@ private:
     void SetRightSprite();
     void SetLeftSprite();
     void ApplyFacing();
-    void SlowMovement(sf::Vector2f& movement, float speed, float deltaTime);
-    void FastMovement(sf::Vector2f& movement, float speed, float deltaTime);
-
     float FindWaterSurfaceY(const Level& level) const;
     void  StickToSurface(const Level& level, diver::Anim anim, float deltaTime);
 
@@ -110,16 +106,20 @@ private:
     sf::FloatRect   m_hitbox;
 
     bool m_lastHorizontalPositionIsRight = true;
-    int  m_horizontalMovementBlockTicks  = 0;
     PlayerState m_currentState = PlayerState::UnderWater;
 
-    int   m_ammo            = MAX_AMMO;
+    int   m_ammo            = PLAYER_MAX_AMMO;
     bool  m_canShoot        = true;
     bool  m_isReloading     = false;
     float m_reloadTimer     = 0.f;
     bool  m_prevShootInput  = true;
-    bool  m_prevReloadInput = false;
+    bool  m_prevDashInput   = true;
+    bool  m_surfaceDiveVertical = false;
+    float m_dashTimer       = 0.f;
+    float m_dashCooldown    = 0.f;
+    sf::Vector2f m_dashDirection = {1.f, 0.f};
     bool  m_isDead          = false;
-    bool  m_isSharkChasing  = false;
+    bool  m_isVodyanoyChasing = false;
+    float m_vodyanoyDistance = std::numeric_limits<float>::infinity();
     DeathCause m_deathCause = DeathCause::None;
 };

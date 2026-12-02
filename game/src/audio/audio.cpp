@@ -9,6 +9,12 @@ namespace {
 
     constexpr float AMBIENT_VOLUME        = 55.f;
     constexpr float AMBIENT_FADE_SPEED    = 3.0f;
+    constexpr float VODYANOY_NEAR_VOLUME  = 68.f;
+    constexpr float VODYANOY_CHASE_VOLUME = 88.f;
+    constexpr float VODYANOY_NEAR_RADIUS  = 1200.f;
+    constexpr float VODYANOY_CHASE_RADIUS = 700.f;
+    constexpr float THREAT_FADE_SPEED      = 2.2f;
+    constexpr float CHASE_FADE_SPEED       = 4.5f;
     constexpr float LOOP_VOLUME           = 70.f;
     constexpr float BREATH_VOLUME         = 65.f;
     constexpr float ONESHOT_VOLUME        = 90.f;
@@ -42,10 +48,20 @@ Audio::Audio()
     if (!m_ambSurface.openFromFile(PathTo("amb_surface.ogg"))) {
         std::cerr << ConsoleUtf8("Ошибка: не удалось открыть 'amb_surface.ogg'\n");
     }
+    if (!m_vodyanoyNear.openFromFile(PathTo("vodyanoy_near.wav"))) {
+        std::cerr << ConsoleUtf8("Ошибка: не удалось открыть 'vodyanoy_near.wav'\n");
+    }
+    if (!m_vodyanoyChase.openFromFile(PathTo("vodyanoy_chase.wav"))) {
+        std::cerr << ConsoleUtf8("Ошибка: не удалось открыть 'vodyanoy_chase.wav'\n");
+    }
     m_ambUnderwater.setLooping(true);
     m_ambSurface.setLooping(true);
+    m_vodyanoyNear.setLooping(true);
+    m_vodyanoyChase.setLooping(true);
     m_ambUnderwater.setVolume(0.f);
     m_ambSurface.setVolume(AMBIENT_VOLUME);
+    m_vodyanoyNear.setVolume(0.f);
+    m_vodyanoyChase.setVolume(0.f);
 
     Load(m_loopBuffers[static_cast<std::size_t>(Loop::Swim)],        "swim_loop.ogg");
     Load(m_loopBuffers[static_cast<std::size_t>(Loop::Hover)],       "hover_loop.ogg");
@@ -101,6 +117,8 @@ void Audio::PauseAll()
 {
     m_ambUnderwater.pause();
     m_ambSurface.pause();
+    m_vodyanoyNear.pause();
+    m_vodyanoyChase.pause();
     m_loop.pause();
     m_breath.pause();
     m_oneShot.pause();
@@ -112,6 +130,8 @@ void Audio::ResumeAll()
 {
     m_ambUnderwater.play();
     m_ambSurface.play();
+    m_vodyanoyNear.play();
+    m_vodyanoyChase.play();
     if (IsPaused(m_loop))    m_loop.play();
     if (IsPaused(m_breath))  m_breath.play();
     if (IsPaused(m_oneShot)) m_oneShot.play();
@@ -124,8 +144,30 @@ void Audio::UpdateAmbient(float deltaTime, bool underwater)
     const float target = underwater ? 1.f : 0.f;
     const float k = std::min(1.f, AMBIENT_FADE_SPEED * deltaTime);
     m_underwaterMix += (target - m_underwaterMix) * k;
-    m_ambUnderwater.setVolume(AMBIENT_VOLUME * m_underwaterMix);
-    m_ambSurface.setVolume(AMBIENT_VOLUME * (1.f - m_underwaterMix));
+    const float threatDuck = 1.f - 0.72f * std::max(m_vodyanoyNearMix, m_vodyanoyChaseMix);
+    m_ambUnderwater.setVolume(AMBIENT_VOLUME * m_underwaterMix * threatDuck);
+    m_ambSurface.setVolume(AMBIENT_VOLUME * (1.f - m_underwaterMix) * threatDuck);
+}
+
+void Audio::UpdateThreat(float deltaTime, const Player& player, bool active)
+{
+    const bool chasing = active && player.IsVodyanoyChasing();
+    float nearTarget = 0.f;
+    if (active && !chasing) {
+        nearTarget = std::clamp(
+            (VODYANOY_NEAR_RADIUS - player.GetVodyanoyDistance())
+                / (VODYANOY_NEAR_RADIUS - VODYANOY_CHASE_RADIUS),
+            0.f,
+            1.f
+        );
+    }
+    const float chaseTarget = chasing ? 1.f : 0.f;
+    const float nearK = std::min(1.f, THREAT_FADE_SPEED * deltaTime);
+    const float chaseK = std::min(1.f, CHASE_FADE_SPEED * deltaTime);
+    m_vodyanoyNearMix += (nearTarget - m_vodyanoyNearMix) * nearK;
+    m_vodyanoyChaseMix += (chaseTarget - m_vodyanoyChaseMix) * chaseK;
+    m_vodyanoyNear.setVolume(VODYANOY_NEAR_VOLUME * m_vodyanoyNearMix);
+    m_vodyanoyChase.setVolume(VODYANOY_CHASE_VOLUME * m_vodyanoyChaseMix);
 }
 
 void Audio::Update(float deltaTime, const Player& player, GameState gameState)
@@ -133,6 +175,8 @@ void Audio::Update(float deltaTime, const Player& player, GameState gameState)
     if (!m_started) {
         m_ambUnderwater.play();
         m_ambSurface.play();
+        m_vodyanoyNear.play();
+        m_vodyanoyChase.play();
         m_started = true;
     }
 
@@ -155,6 +199,7 @@ void Audio::Update(float deltaTime, const Player& player, GameState gameState)
     if (gameState != GameState::Play) {
         SetLoop(Loop::None, 1.f);
         SetBreathing(false);
+        UpdateThreat(deltaTime, player, false);
         UpdateAmbient(deltaTime, gameState != GameState::Menu && m_underwaterMix > 0.5f);
         m_prevState = player.GetState();
         m_prevAmmo = player.GetAmmo();
@@ -205,5 +250,6 @@ void Audio::Update(float deltaTime, const Player& player, GameState gameState)
     }
 
     SetBreathing(state == PlayerState::Relax);
+    UpdateThreat(deltaTime, player, true);
     UpdateAmbient(deltaTime, state == PlayerState::UnderWater);
 }

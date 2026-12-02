@@ -1,11 +1,10 @@
 #include "harpoon.hpp"
+#include "../config.hpp"
 #include "../level/level.hpp"
 #include <cmath>
 #include <stdexcept>
 
 namespace {
-    constexpr float HARPOON_SPEED = 540.f;
-    constexpr float MAX_DISTANCE  = 650.f;
     constexpr const char* TEXTURE_PATH = "../../assets/player/diver_sheet.png";
 
     constexpr sf::IntRect HARPOON_RECT({1058, 56}, {58, 14});
@@ -52,11 +51,11 @@ sf::FloatRect Harpoon::GetHitbox() const
 
 void Harpoon::Update(float deltaTime, const Level& level)
 {
-    const float stepDist = HARPOON_SPEED * deltaTime;
+    const float stepDist = PLAYER_HARPOON_SPEED * deltaTime;
     move(m_direction * stepDist);
     m_traveledDistance += stepDist;
 
-    if (m_traveledDistance >= MAX_DISTANCE) {
+    if (m_traveledDistance >= PLAYER_HARPOON_MAX_DISTANCE) {
         Kill();
         return;
     }

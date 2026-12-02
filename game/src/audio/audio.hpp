@@ -20,11 +20,14 @@ private:
     void PauseAll();
     void ResumeAll();
     void UpdateAmbient(float deltaTime, bool underwater);
+    void UpdateThreat(float deltaTime, const Player& player, bool active);
 
     static void Load(sf::SoundBuffer& buffer, const char* name);
 
     sf::Music m_ambUnderwater;
     sf::Music m_ambSurface;
+    sf::Music m_vodyanoyNear;
+    sf::Music m_vodyanoyChase;
 
     std::array<sf::SoundBuffer, static_cast<std::size_t>(Loop::Count)> m_loopBuffers;
     sf::SoundBuffer m_breathBuffer;
@@ -42,9 +45,11 @@ private:
     int   m_loopVolumeDelayTicks = 0;
     Loop  m_currentLoop = Loop::None;
     float m_underwaterMix = 0.f;
+    float m_vodyanoyNearMix = 0.f;
+    float m_vodyanoyChaseMix = 0.f;
     bool  m_paused = false;
     bool  m_started = false;
-    int   m_prevAmmo = Player::MAX_AMMO;
+    int   m_prevAmmo = PLAYER_MAX_AMMO;
     bool  m_prevReloading = false;
     PlayerState m_prevState = PlayerState::UnderWater;
 };

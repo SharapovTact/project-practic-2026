@@ -10,12 +10,28 @@ constexpr float SCREEN_WIDTH = 1600.f;
 constexpr float SURFACE_PROPORTION = 0.2f;
 
 constexpr float PLAYER_SPEED = 100.f;
-constexpr float PLAYER_SHIFT_SPEED = 120.f;
-constexpr float PLAYER_CHASE_SPEED = 300.f;
+constexpr float PLAYER_SHIFT_SPEED = 130.f;
+constexpr float PLAYER_BACKWARD_SPEED_FACTOR = 0.7f;
+constexpr float PLAYER_DASH_SPEED = 300.f;
+constexpr float PLAYER_DASH_DURATION = 0.2f;
+constexpr float PLAYER_DASH_COOLDOWN = 1.7f;
+constexpr float PLAYER_RELOAD_MOVE_FACTOR = 0.55f;
+constexpr float PLAYER_RELOAD_DURATION = 1.12f;
+constexpr float PLAYER_PRESSURE_MODIFIER = 0.002f;
+constexpr float PLAYER_FAST_SWIM_ANIM_SPEED = 1.7f;
+constexpr float PLAYER_OXYGEN_DRAIN_SPEED = 2.f;
+constexpr float PLAYER_OXYGEN_BOOST_FACTOR = 2.f;
+constexpr int PLAYER_MAX_AMMO = 1;
+constexpr float PLAYER_HARPOON_HALF_LENGTH = 29.f;
+constexpr float PLAYER_HARPOON_SPEED = 540.f;
+constexpr float PLAYER_HARPOON_MAX_DISTANCE = 650.f;
+constexpr sf::Vector2f PLAYER_HORIZONTAL_HITBOX = {100.f, 30.f};
+constexpr sf::Vector2f PLAYER_VERTICAL_HITBOX = {30.f, 100.f};
+constexpr sf::Vector2f PLAYER_HITBOX_CLEARANCE = {108.f, 108.f};
 
-constexpr float SHARK_PATROL_SPEED = 70.f;
-constexpr float SHARK_CHASE_SPEED = 150.f;
-constexpr float SHARK_FLEE_SPEED = 190.f;
+constexpr float VODYANOY_PATROL_SPEED = 70.f;
+constexpr float VODYANOY_CHASE_SPEED = 150.f;
+constexpr float VODYANOY_FLEE_SPEED = 190.f;
 
 constexpr sf::Color BACKGROUND_COLOR = sf::Color(0, 76, 138);
 
