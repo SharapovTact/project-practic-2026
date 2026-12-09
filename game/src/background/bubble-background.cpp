@@ -132,7 +132,7 @@ void BubbleBackground::Draw(sf::RenderTarget& target, const sf::View& view, cons
         }
         const int tileX = static_cast<int>(std::floor(bubble.position.x / level.GetTileSize()));
         const int tileY = static_cast<int>(std::floor(bubble.position.y / level.GetTileSize()));
-        if (level.GetTile(tileX, tileY) != TileType::Water) {
+        if (!IsSwimmableTile(level.GetTile(tileX, tileY))) {
             continue;
         }
         shape.setRadius(bubble.radius);

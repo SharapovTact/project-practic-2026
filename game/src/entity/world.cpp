@@ -1,6 +1,6 @@
 #include "world.hpp"
 #include "../harpoon/harpoon.hpp"
-#include "../enemy/fish/perch.hpp"
+#include "../enemy/fish/fish.hpp"
 #include <algorithm>
 
 static bool IsLowerLayer(const std::unique_ptr<Entity>& a, const std::unique_ptr<Entity>& b)
@@ -59,9 +59,9 @@ void World::Update(float deltaTime, const Level& level)
                 harpoon->Kill();
                 break;
             }
-            auto* perch = dynamic_cast<Perch*>(target.get());
-            if (perch && perch->IsNearHarpoonPath(harpoonStart, harpoonEnd)) {
-                perch->EscapeToHome();
+            auto* fish = dynamic_cast<Fish*>(target.get());
+            if (fish && fish->IsNearHarpoonPath(harpoonStart, harpoonEnd)) {
+                fish->EscapeToHome();
             }
         }
     }

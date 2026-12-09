@@ -3,6 +3,7 @@
 #include <iostream>
 #include <algorithm>
 #include <fstream>
+#include <sstream>
 #include <string>
 
 Level::Level(const LevelTextures& textures, const std::string& mapFilePath)
@@ -14,7 +15,36 @@ Level::Level(const LevelTextures& textures, const std::string& mapFilePath)
     if (mapFile.is_open()) {
         std::string line;
         while (std::getline(mapFile, line)) {
-            if (!line.empty()) {
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+            if (line.empty()) {
+                continue;
+            }
+            if (line == "[enemies]") {
+                m_hasActors = true;
+                continue;
+            }
+            if (m_hasActors) {
+                std::istringstream input(line);
+                Actor actor;
+                input >> actor.kind;
+                if (actor.kind != "player" && actor.kind != "perch" && actor.kind != "pike"
+                    && actor.kind != "crucian_carp" && actor.kind != "vodyanoy") continue;
+                int x, y;
+                std::vector<sf::Vector2f> points;
+                while (input >> std::ws && !input.eof()) {
+                    if (!(input >> x >> y) || y < 0 || y >= static_cast<int>(levelDesign.size()) || x < 0 || x >= static_cast<int>(levelDesign.front().size())) {
+                        points.clear();
+                        break;
+                    }
+                    points.push_back({(x + .5f) * m_tileSize, (y + .5f) * m_tileSize});
+                }
+                if (points.empty()) continue;
+                actor.position = points.front();
+                actor.route.assign(points.begin() + 1, points.end());
+                m_actors.push_back(std::move(actor));
+            } else {
                 levelDesign.push_back(line);
             }
         }
@@ -37,10 +67,22 @@ Level::Level(const LevelTextures& textures, const std::string& mapFilePath)
 
             if (tileChar == '#') {
                 SetTile(x, y, TileType::Surface);
+            } else if (tileChar == 'B') {
+                SetTile(x, y, TileType::BoatSurface);
+            } else if (tileChar == 'C') {
+                SetTile(x, y, TileType::Chain);
+            } else if (tileChar == 'A') {
+                SetTile(x, y, TileType::Anchor);
             } else if (tileChar == '~') {
                 SetTile(x, y, TileType::Water);
             } else if (tileChar == 'G') {
                 SetTile(x, y, TileType::Ground);
+            } else if (tileChar == 'S') {
+                SetTile(x, y, TileType::Sand);
+            } else if (tileChar == 'K') {
+                SetTile(x, y, TileType::Snag);
+            } else if (tileChar == 'w') {
+                SetTile(x, y, TileType::Seaweed);
             } else {
                 SetTile(x, y, TileType::Water);
             }
@@ -68,7 +110,11 @@ void Level::SetTile(int x, int y, TileType type) {
 }
 
 TileType Level::GetTile(int x, int y) const {
-    if (x >= 0 && x < m_width && y >= 0 && y < m_height) return m_tiles[y * m_width + x];
+    if (x >= 0 && x < m_width && y >= 0 && y < m_height) {
+        const auto tile = m_tiles[y * m_width + x];
+        if (tile == TileType::Chain || tile == TileType::Anchor) return TileType::Water;
+        return tile == TileType::BoatSurface ? TileType::Surface : tile;
+    }
     return TileType::Ground;
 }
 
@@ -90,6 +136,12 @@ void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
             } else if (type == TileType::Ground) {
                 tileSprite.setTexture(m_textures.Ground());
                 tileSprite.setColor(sf::Color(255, 255, 255, 255));
+            } else if (type == TileType::Sand) {
+                tileSprite.setTexture(m_textures.Sand());
+                tileSprite.setColor(sf::Color(255, 255, 255, 255));
+            } else if (type == TileType::Snag) {
+                tileSprite.setTexture(m_textures.Snag());
+                tileSprite.setColor(sf::Color(255, 255, 255, 255));
             } else {
                 tileSprite.setTexture(m_textures.Water());
                 tileSprite.setColor(sf::Color(255, 255, 255, 150));
@@ -97,12 +149,68 @@ void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
 
             tileSprite.setPosition({x * m_tileSize, y * m_tileSize});
             sf::Vector2u texSize = tileSprite.getTexture().getSize();
+            tileSprite.setTextureRect({{0, 0}, sf::Vector2i(texSize)});
+            if (type == TileType::Snag) {
+                const bool left = GetTile(x-1,y) == type, right = GetTile(x+1,y) == type;
+                const bool up = GetTile(x,y-1) == type, down = GetTile(x,y+1) == type;
+                int row = 2, col = 0;
+                if (left || right) { row = 0; col = left ? (right ? 1 : 2) : 0; }
+                else if (up || down) { row = 1; col = up ? (down ? 1 : 2) : 0; }
+                tileSprite.setTextureRect({{col*32,row*32},{32,32}});
+                texSize = {32,32};
+            }
             tileSprite.setScale({
                 m_tileSize / static_cast<float>(texSize.x),
                 m_tileSize / static_cast<float>(texSize.y)
             });
 
             target.draw(tileSprite, states);
+        }
+    }
+    DrawSeaweed(target, states);
+    sf::Sprite boat(m_textures.Boat());
+    const float unit = m_tileSize / 96.f;
+    boat.setScale({unit, unit});
+    for (int y = 0; y < m_height; ++y) {
+        for (int x = 0; x < m_width; ++x) {
+            const auto tile = m_tiles[y * m_width + x];
+            if (tile == TileType::BoatSurface) {
+                boat.setTextureRect({{0, 0}, {288, 96}});
+                boat.setPosition({(x - 1) * m_tileSize, (y + 1) * m_tileSize - 72 * unit});
+            } else if (tile == TileType::Chain || tile == TileType::Anchor) {
+                boat.setTextureRect({{tile == TileType::Chain ? 0 : 288, 96}, {96, 96}});
+                boat.setPosition({x * m_tileSize, y * m_tileSize});
+            } else {
+                continue;
+            }
+            target.draw(boat, states);
+        }
+    }
+}
+
+void Level::DrawSeaweed(sf::RenderTarget& target, sf::RenderStates states) const
+{
+    static const sf::Clock clock;
+    constexpr int FRAME_W = 32;
+    constexpr int FRAME_H = 64;
+    constexpr int FRAMES = 4;
+    constexpr float FPS = 5.f;
+
+    const sf::Texture& texture = m_textures.Seaweed();
+    sf::Sprite sprite(texture);
+    sprite.setScale({m_tileSize / FRAME_W, m_tileSize / FRAME_W});
+    const float time = clock.getElapsedTime().asSeconds();
+
+    for (int y = 0; y < m_height; y++) {
+        for (int x = 0; x < m_width; x++) {
+            if (GetTile(x, y) != TileType::Seaweed) {
+                continue;
+            }
+            const int frame = (static_cast<int>(time * FPS) + x * 3 + y) % FRAMES;
+            sprite.setTextureRect(sf::IntRect({frame * FRAME_W, 0}, {FRAME_W, FRAME_H}));
+            // The root sits in this tile; the plant grows one tile above it.
+            sprite.setPosition({x * m_tileSize, (y - 1) * m_tileSize});
+            target.draw(sprite, states);
         }
     }
 }

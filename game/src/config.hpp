@@ -32,16 +32,9 @@ constexpr sf::Vector2f PLAYER_HITBOX_CLEARANCE = {108.f, 108.f};
 constexpr float VODYANOY_PATROL_SPEED = 70.f;
 constexpr float VODYANOY_CHASE_SPEED = 150.f;
 constexpr float VODYANOY_FLEE_SPEED = 190.f;
-constexpr float PERCH_PATROL_SPEED = 60.f;
-constexpr float PERCH_FLEE_SPEED = 160.f;
-constexpr float PERCH_ESCAPE_COOLDOWN = 1.2f;
-constexpr float PERCH_HARPOON_NEAR_MISS_RADIUS = 100.f;
-
 constexpr float ENEMY_BALLOON_INFLATE_DURATION = 1.2f;
 constexpr float ENEMY_FLOAT_SWAY_DISTANCE = 10.f;
 constexpr float ENEMY_FLOAT_SWAY_SPEED = 2.f;
-constexpr float PERCH_FLOAT_SPEED = 75.f;
-constexpr float PERCH_CATCH_WEIGHT = 2.5f;
 constexpr float VODYANOY_FLOAT_SPEED = 45.f;
 constexpr float VODYANOY_CATCH_WEIGHT = 90.f;
 

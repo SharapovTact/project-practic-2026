@@ -22,6 +22,9 @@ add_executable(app
     src/audio/audio.cpp
     src/entity/world.cpp
     src/enemy/fish/perch.cpp
+    src/enemy/fish/fish.cpp
+    src/enemy/fish/pike.cpp
+    src/enemy/fish/crucian-carp.cpp
     src/enemy/vodyanoy/vodyanoy.cpp
     src/harpoon/harpoon.cpp
 )

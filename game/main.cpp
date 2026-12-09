@@ -11,6 +11,8 @@
 #include "src/audio/audio.hpp"
 #include "src/entity/world.hpp"
 #include "src/enemy/fish/perch.hpp"
+#include "src/enemy/fish/pike.hpp"
+#include "src/enemy/fish/crucian-carp.hpp"
 #include "src/enemy/vodyanoy/vodyanoy.hpp"
 #include <vector>
 
@@ -27,6 +29,33 @@ Player& character = world.Spawn<Player>(world);
 bool debugDraw = false;
 
 void SpawnEnemies() {
+    if (level.HasActorSection()) {
+        for (const auto& actor : level.Actors()) {
+            auto route = actor.route;
+            if (actor.kind == "player") {
+                character.Reset(actor.position);
+            } else if (actor.kind == "vodyanoy") {
+                auto& enemy = world.Spawn<Vodyanoy>(character, actor.position, 192.f);
+                if (!route.empty()) {
+                    route.push_back(actor.position);
+                    enemy.SetPatrolRoute(std::move(route));
+                }
+            } else {
+                route.insert(route.begin(), actor.position);
+                const auto home = route.back();
+                Fish* fish;
+                if (actor.kind == "crucian_carp") {
+                    fish = &world.Spawn<CrucianCarp>(character, home.x, actor.position, 128.f, 1.f, route);
+                } else if (actor.kind == "pike") {
+                    fish = &world.Spawn<Pike>(character, home.x, actor.position, 128.f, 1.f, route);
+                } else {
+                    fish = &world.Spawn<Perch>(character, home.x, actor.position, 128.f, 1.f, route);
+                }
+                if (!actor.route.empty()) fish->SetHome(home);
+            }
+        }
+        return;
+    }
     const std::vector<sf::Vector2f> firstEscapeRoute = {
         {1300.f, 930.f}, {1200.f, 1100.f}, {1100.f, 1450.f}, {1350.f, 0.f}
     };
@@ -40,6 +69,10 @@ void SpawnEnemies() {
     world.Spawn<Perch>(character, 1350.f, sf::Vector2f{1300.f, 930.f}, 300.f, 0.9f, firstEscapeRoute);
     world.Spawn<Perch>(character, 2300.f, sf::Vector2f{2200.f, 1500.f}, 400.f, 1.2f, secondEscapeRoute);
     world.Spawn<Perch>(character, 1600.f, sf::Vector2f{1500.f, 2010.f}, 450.f, 1.5f, thirdEscapeRoute);
+    const std::vector<sf::Vector2f> pikeEscapeRoute = {
+        {1850.f, 1250.f}, {1750.f, 1450.f}, {1850.f, 1750.f}, {1950.f, 0.f}
+    };
+    world.Spawn<Pike>(character, 1950.f, sf::Vector2f{1850.f, 1250.f}, 260.f, 1.f, pikeEscapeRoute);
     world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 
@@ -75,7 +108,6 @@ int main()
     sf::RenderWindow window(sf::VideoMode(windowSize), "SFML Test");
     sf::Clock clock;
 
-    character.setPosition(START_POS);
 
     Camera camera;
     Audio audio;

@@ -83,7 +83,7 @@ bool Vodyanoy::CanOccupy(sf::Vector2f position, const Level& level) const
 
     for (int y = startY; y <= endY; y++) {
         for (int x = startX; x <= endX; x++) {
-            if (level.GetTile(x, y) != TileType::Water) {
+            if (!IsSwimmableTile(level.GetTile(x, y))) {
                 return false;
             }
         }
@@ -233,6 +233,14 @@ void Vodyanoy::Update(float deltaTime, const Level& level)
             m_patrolDirection = -1.f;
         }
         direction = {m_patrolDirection, 0.f};
+        if (!m_route.empty()) {
+            auto offset = m_route[m_nextPoint] - getPosition();
+            if (offset.length() <= speed * deltaTime) {
+                m_nextPoint = (m_nextPoint + 1) % m_route.size();
+                offset = m_route[m_nextPoint] - getPosition();
+            }
+            direction = Normalize(offset);
+        }
     }
 
     UpdateSprite(direction);

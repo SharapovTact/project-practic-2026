@@ -67,7 +67,7 @@ void Harpoon::Update(float deltaTime, const Level& level)
     const int tileY = static_cast<int>(std::floor(tipWorldPos.y / level.GetTileSize()));
     const TileType tile = level.GetTile(tileX, tileY);
 
-    if (tile == TileType::Ground || tile == TileType::Surface) {
+    if (IsSolidTile(tile) || tile == TileType::Surface) {
         Kill();
     }
 }

@@ -44,7 +44,8 @@ bool Player::CheckTileCollision(const sf::FloatRect& bounds, const Level& level,
 
     for (int y = startY; y <= endY; y++) {
         for (int x = startX; x <= endX; x++) {
-            if (level.GetTile(x, y) == type) {
+            const TileType tile = level.GetTile(x, y);
+            if (tile == type || (type == TileType::Ground && IsSolidTile(tile))) {
                 return true;
             }
         }

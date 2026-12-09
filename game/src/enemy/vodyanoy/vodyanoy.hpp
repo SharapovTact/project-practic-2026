@@ -1,5 +1,6 @@
 #pragma once
 #include "../../entity/entity.hpp"
+#include <vector>
 
 class Player;
 
@@ -7,6 +8,7 @@ class Vodyanoy : public Entity
 {
 public:
     Vodyanoy(Player& player, sf::Vector2f position, float patrolDistance);
+    void SetPatrolRoute(std::vector<sf::Vector2f> route) { m_route = std::move(route); }
 
     void Update(float deltaTime, const Level& level) override;
     int GetLayer() const override { return -1; }
@@ -33,6 +35,8 @@ private:
     Player& m_player;
     sf::Sprite m_sprite;
     sf::Vector2f m_spawnPosition;
+    std::vector<sf::Vector2f> m_route;
+    std::size_t m_nextPoint = 0;
     float m_patrolDistance;
     float m_patrolDirection = 1.f;
     float m_facingDirection = 1.f;
