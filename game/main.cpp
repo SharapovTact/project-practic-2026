@@ -12,6 +12,7 @@
 #include "src/entity/world.hpp"
 #include "src/enemy/fish/perch.hpp"
 #include "src/enemy/vodyanoy/vodyanoy.hpp"
+#include <vector>
 
 constexpr sf::Vector2f START_POS = {800.f, 700.f};
 
@@ -26,9 +27,19 @@ Player& character = world.Spawn<Player>(world);
 bool debugDraw = false;
 
 void SpawnEnemies() {
-    world.Spawn<Perch>(character, sf::Vector2f{1300.f, 930.f}, 300.f, 55.f);
-    world.Spawn<Perch>(character, sf::Vector2f{2200.f, 1500.f}, 400.f, 75.f);
-    world.Spawn<Perch>(character, sf::Vector2f{1500.f, 2010.f}, 450.f, 95.f);
+    const std::vector<sf::Vector2f> firstEscapeRoute = {
+        {1300.f, 930.f}, {1200.f, 1100.f}, {1100.f, 1450.f}, {1350.f, 0.f}
+    };
+    const std::vector<sf::Vector2f> secondEscapeRoute = {
+        {2200.f, 1500.f}, {2050.f, 1650.f}, {2150.f, 1900.f}, {2300.f, 0.f}
+    };
+    const std::vector<sf::Vector2f> thirdEscapeRoute = {
+        {1500.f, 2010.f}, {1700.f, 2100.f}, {1800.f, 2350.f}, {1600.f, 0.f}
+    };
+
+    world.Spawn<Perch>(character, 1350.f, sf::Vector2f{1300.f, 930.f}, 300.f, 0.9f, firstEscapeRoute);
+    world.Spawn<Perch>(character, 2300.f, sf::Vector2f{2200.f, 1500.f}, 400.f, 1.2f, secondEscapeRoute);
+    world.Spawn<Perch>(character, 1600.f, sf::Vector2f{1500.f, 2010.f}, 450.f, 1.5f, thirdEscapeRoute);
     world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 

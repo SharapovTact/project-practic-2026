@@ -36,6 +36,7 @@ Harpoon::Harpoon(sf::Vector2f position, sf::Vector2f direction)
     }
 
     setPosition(position);
+    m_previousPosition = position;
     setRotation(sf::radians(std::atan2(m_direction.y, m_direction.x)));
 
     const sf::Vector2f spriteSize(HARPOON_RECT.size);
@@ -51,6 +52,7 @@ sf::FloatRect Harpoon::GetHitbox() const
 
 void Harpoon::Update(float deltaTime, const Level& level)
 {
+    m_previousPosition = getPosition();
     const float stepDist = PLAYER_HARPOON_SPEED * deltaTime;
     move(m_direction * stepDist);
     m_traveledDistance += stepDist;

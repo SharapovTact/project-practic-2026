@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "../harpoon/harpoon.hpp"
+#include "../enemy/fish/perch.hpp"
 #include <algorithm>
 
 static bool IsLowerLayer(const std::unique_ptr<Entity>& a, const std::unique_ptr<Entity>& b)
@@ -47,6 +48,8 @@ void World::Update(float deltaTime, const Level& level)
             continue;
         }
         const sf::FloatRect harpoonBounds = harpoon->GetHitbox();
+        const sf::Vector2f harpoonStart = harpoon->GetPreviousPosition();
+        const sf::Vector2f harpoonEnd = harpoon->getPosition();
         for (auto& target : m_entities) {
             if (!target->IsAlive() || !target->IsShootable()) {
                 continue;
@@ -55,6 +58,10 @@ void World::Update(float deltaTime, const Level& level)
                 target->OnHarpoonHit();
                 harpoon->Kill();
                 break;
+            }
+            auto* perch = dynamic_cast<Perch*>(target.get());
+            if (perch && perch->IsNearHarpoonPath(harpoonStart, harpoonEnd)) {
+                perch->EscapeToHome();
             }
         }
     }
