@@ -30,6 +30,7 @@ public:
     explicit Level(const LevelTextures& textures, const std::string& mapFilePath = "../../assets/level/level.txt");
 
     void Resize(int newWidth, int newHeight);
+    void Load(const std::string& mapFilePath);
     void SetTile(int x, int y, TileType type);
     TileType GetTile(int x, int y) const;
 

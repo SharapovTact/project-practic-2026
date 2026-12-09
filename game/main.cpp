@@ -15,6 +15,7 @@
 #include "src/enemy/fish/crucian-carp.hpp"
 #include "src/enemy/vodyanoy/vodyanoy.hpp"
 #include <vector>
+#include <algorithm>
 
 constexpr sf::Vector2f START_POS = {800.f, 700.f};
 
@@ -27,14 +28,19 @@ World world;
 Player& character = world.Spawn<Player>(world);
 
 bool debugDraw = false;
+constexpr int LEVEL_COUNT = 4;
+int stage = 1;
+float secondsLeft = 60.f;
+int FishQuota() { return 2 << (stage - 1); }
 
-void SpawnEnemies() {
+void SpawnEnemies(bool fishOnly = false) {
     if (level.HasActorSection()) {
         for (const auto& actor : level.Actors()) {
             auto route = actor.route;
             if (actor.kind == "player") {
-                character.Reset(actor.position);
+                if (!fishOnly) character.Reset(actor.position);
             } else if (actor.kind == "vodyanoy") {
+                if (fishOnly) continue;
                 auto& enemy = world.Spawn<Vodyanoy>(character, actor.position, 192.f);
                 if (!route.empty()) {
                     route.push_back(actor.position);
@@ -73,13 +79,21 @@ void SpawnEnemies() {
         {1850.f, 1250.f}, {1750.f, 1450.f}, {1850.f, 1750.f}, {1950.f, 0.f}
     };
     world.Spawn<Pike>(character, 1950.f, sf::Vector2f{1850.f, 1250.f}, 260.f, 1.f, pikeEscapeRoute);
-    world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
+    if (!fishOnly) world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 
-void Reset() {
+void StartLevel(int number) {
+    stage = number;
+    secondsLeft = 60.f * stage;
+    const std::string suffix = stage == 1 ? "" : std::to_string(stage);
+    level.Load("../../assets/level/level" + suffix + ".txt");
     world.ClearTargetsAndHarpoons();
     character.Reset(START_POS);
     SpawnEnemies();
+}
+
+void Reset() {
+    StartLevel(1);
     StateManager::SetGameState(GameState::Menu);
 }
 
@@ -154,9 +168,18 @@ int main()
         else if (state == GameState::Play) {
             const sf::Vector2f mouseWorld = window.mapPixelToCoords(sf::Mouse::getPosition(window), camera.GetView());
             character.SetAimWorldX(mouseWorld.x);
-            world.Update(deltaTime, level);
-            if (StateManager::GetGameState() == GameState::Play && !world.HasVictoryTargets()) {
-                StateManager::SetGameState(GameState::Win);
+            const float playTime = std::min(secondsLeft, deltaTime);
+            world.Update(playTime, level);
+            secondsLeft = std::max(0.f, secondsLeft - playTime);
+            if (StateManager::GetGameState() == GameState::Play) {
+                if (world.GetCatchWeight() >= FishQuota()) {
+                    if (stage == LEVEL_COUNT) StateManager::SetGameState(GameState::Win);
+                    else StartLevel(stage + 1);
+                } else if (secondsLeft <= 0.f) {
+                    StateManager::SetGameState(GameState::GameOver);
+                } else if (!world.HasVictoryTargets()) {
+                    SpawnEnemies(true);
+                }
             }
             const PlayerState playerState = character.GetState();
             hud.UpdateView(
@@ -176,7 +199,7 @@ int main()
             character.CanShoot(),
             character.IsReloading(),
             character.GetAmmo(),
-            world.GetCatchWeight()
+            world.GetCatchWeight(), stage, FishQuota(), secondsLeft
         );
 
         window.clear(BACKGROUND_COLOR);

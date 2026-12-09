@@ -8,7 +8,7 @@ class HUD
 public:
     HUD();
 
-    void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight);
+    void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight, int stage, int quota, float secondsLeft);
     void Draw(sf::RenderWindow& window);
     void UpdateView(float deltaTime, bool underwater, float depthMeters);
 
@@ -24,6 +24,7 @@ private:
     sf::RectangleShape m_dimOverlay;
     GameState m_currentState;
     DeathCause m_deathCause = DeathCause::None;
+    bool m_timedOut = false;
     float m_deathFadeElapsed = 0.f;
     float m_depth = 0.f;
 

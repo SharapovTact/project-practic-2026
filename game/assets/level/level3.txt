@@ -1,0 +1,20 @@
+################################################
+################################################
+SS~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~S
+SSSS~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~S
+GSSSS~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SS
+GGSSSS~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SS
+GGGSSS~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSS
+GGGSSSSS~K~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSS
+GGGGGSSSKKKKKK~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSSS
+GGGGGGSSK~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSSS
+GGGGGGGSK~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSSSS
+GGGGGGGKKKK~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSSSSS
+GGGGGGGSSSSSSS~~~~~~~~~~~~~~~~~~~~~~~SSSSSSSSSSS
+GGGGGGGGSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+[enemies]
+player 5 2
+perch 15 7 10 8 14 10 18 12
+perch 21 8 30 9 34 11 20 12
+crucian_carp 29 6 25 9 36 9 37 11

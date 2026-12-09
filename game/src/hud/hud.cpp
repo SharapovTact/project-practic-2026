@@ -88,7 +88,7 @@ HUD::HUD():
     }
 }
 
-void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight)
+void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight, int stage, int quota, float secondsLeft)
 {
     if (state == GameState::GameOver) {
         if (m_currentState != GameState::GameOver) {
@@ -111,7 +111,12 @@ void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCau
     if (catchWeightValue.size() >= 2 && catchWeightValue.substr(catchWeightValue.size() - 2) == ".0") {
         catchWeightValue.erase(catchWeightValue.size() - 2);
     }
-    m_catchWeightText.setString(Utf8("Добыча: " + catchWeightValue + " кг"));
+    const int seconds = static_cast<int>(std::ceil(secondsLeft));
+    char timer[16];
+    std::snprintf(timer, sizeof(timer), "%d:%02d", seconds / 60, seconds % 60);
+    m_timedOut = seconds == 0 && deathCause == DeathCause::None;
+    m_catchWeightText.setString(Utf8("Уровень " + std::to_string(stage) + "   Время: " + timer
+        + "\nУлов: " + catchWeightValue + " / " + std::to_string(quota) + " кг"));
 
     if (isReloading) {
         m_harpoonText.setString(Utf8("Гарпун: Перезарядка..."));
@@ -226,6 +231,10 @@ void HUD::DrawOverlay(sf::RenderWindow& window)
             text = "Пауза";
             break;
         case GameState::GameOver:
+            if (m_timedOut) {
+                text = "Время вышло. Квота не выполнена.\nESC — в меню";
+                break;
+            }
             text = m_deathCause == DeathCause::Suffocation
                 ? "Задохнулся\nНажми ESCAPE"
                 : "Погиб\nНажми ESCAPE";

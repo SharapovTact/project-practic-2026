@@ -37,7 +37,7 @@ void World::Update(float deltaTime, const Level& level)
     for (auto& entity : m_entities) {
         entity->Update(deltaTime, level);
         if (entity->GetEntityState() == EntityState::Collected) {
-            m_catchWeight += entity->GetCatchWeight();
+            if (entity->IsVictoryTarget()) m_catchWeight += entity->GetCatchWeight();
             entity->Kill();
         }
     }

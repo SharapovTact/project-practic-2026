@@ -9,6 +9,13 @@
 Level::Level(const LevelTextures& textures, const std::string& mapFilePath)
     : m_textures(textures), m_width(0), m_height(0), m_tileSize(64.f)
 {
+    Load(mapFilePath);
+}
+
+void Level::Load(const std::string& mapFilePath)
+{
+    m_actors.clear();
+    m_hasActors = false;
     std::vector<std::string> levelDesign;
     std::ifstream mapFile(mapFilePath);
 
