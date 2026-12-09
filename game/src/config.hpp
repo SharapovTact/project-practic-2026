@@ -24,7 +24,7 @@ constexpr float PLAYER_OXYGEN_BOOST_FACTOR = 2.f;
 constexpr int PLAYER_MAX_AMMO = 1;
 constexpr float PLAYER_HARPOON_HALF_LENGTH = 29.f;
 constexpr float PLAYER_HARPOON_SPEED = 540.f;
-constexpr float PLAYER_HARPOON_MAX_DISTANCE = 650.f;
+constexpr float PLAYER_HARPOON_MAX_DISTANCE = 1300.f;
 constexpr sf::Vector2f PLAYER_HORIZONTAL_HITBOX = {100.f, 30.f};
 constexpr sf::Vector2f PLAYER_VERTICAL_HITBOX = {30.f, 100.f};
 constexpr sf::Vector2f PLAYER_HITBOX_CLEARANCE = {108.f, 108.f};
@@ -32,6 +32,14 @@ constexpr sf::Vector2f PLAYER_HITBOX_CLEARANCE = {108.f, 108.f};
 constexpr float VODYANOY_PATROL_SPEED = 70.f;
 constexpr float VODYANOY_CHASE_SPEED = 150.f;
 constexpr float VODYANOY_FLEE_SPEED = 190.f;
+
+constexpr float ENEMY_BALLOON_INFLATE_DURATION = 1.2f;
+constexpr float ENEMY_FLOAT_SWAY_DISTANCE = 10.f;
+constexpr float ENEMY_FLOAT_SWAY_SPEED = 2.f;
+constexpr float PERCH_FLOAT_SPEED = 75.f;
+constexpr float PERCH_CATCH_WEIGHT = 2.5f;
+constexpr float VODYANOY_FLOAT_SPEED = 45.f;
+constexpr float VODYANOY_CATCH_WEIGHT = 90.f;
 
 constexpr sf::Color BACKGROUND_COLOR = sf::Color(0, 76, 138);
 

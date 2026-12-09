@@ -23,10 +23,12 @@ public:
     void Update(float deltaTime, const Level& level);
     bool HasVictoryTargets() const;
     void ClearTargetsAndHarpoons();
+    float GetCatchWeight() const { return m_catchWeight; }
 
 private:
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
 
     std::vector<std::unique_ptr<Entity>> m_entities;
     std::vector<std::unique_ptr<Entity>> m_pending;
+    float m_catchWeight = 0.f;
 };

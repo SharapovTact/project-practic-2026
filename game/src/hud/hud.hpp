@@ -8,7 +8,7 @@ class HUD
 public:
     HUD();
 
-    void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo);
+    void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight);
     void Draw(sf::RenderWindow& window);
     void UpdateView(float deltaTime, bool underwater, float depthMeters);
 
@@ -19,6 +19,7 @@ private:
     sf::Text m_oxygenText;
     sf::Text m_depthText;
     sf::Text m_harpoonText;
+    sf::Text m_catchWeightText;
     sf::Text m_stateText;
     sf::RectangleShape m_dimOverlay;
     GameState m_currentState;

@@ -2,6 +2,7 @@
 #include "../../config.hpp"
 #include "../../level/level.hpp"
 #include "../../player/player.hpp"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -125,17 +126,27 @@ sf::Vector2f Vodyanoy::FindFleeDirection(const Level& level) const
 
 void Vodyanoy::OnHarpoonHit()
 {
+    if (m_entityState != EntityState::Active) {
+        return;
+    }
     m_health--;
     if (m_health <= 0) {
         m_player.SetVodyanoyChasing(false);
         m_player.SetVodyanoyDistance(std::numeric_limits<float>::infinity());
-        Kill();
+        m_entityState = EntityState::BalloonInflating;
+        m_stateTimer = 0.f;
+        m_floatOriginX = getPosition().x;
         return;
     }
     m_wounded = true;
-    m_state = State::Flee;
+    m_state = BehaviorState::Flee;
     m_fleeTimer = FLEE_DURATION;
     UpdateSprite({m_facingDirection, 0.f});
+}
+
+float Vodyanoy::GetCatchWeight() const
+{
+    return VODYANOY_CATCH_WEIGHT;
 }
 
 void Vodyanoy::UpdateSprite(sf::Vector2f direction)
@@ -161,27 +172,60 @@ void Vodyanoy::UpdateSprite(sf::Vector2f direction)
 void Vodyanoy::Update(float deltaTime, const Level& level)
 {
     m_time += deltaTime;
+
+    if (m_entityState == EntityState::BalloonInflating) {
+        m_player.SetVodyanoyChasing(false);
+        m_player.SetVodyanoyDistance(std::numeric_limits<float>::infinity());
+        m_stateTimer += deltaTime;
+        const float progress = std::min(1.f, m_stateTimer / ENEMY_BALLOON_INFLATE_DURATION);
+        const int frame = std::min(3, static_cast<int>(progress * 4.f));
+        m_sprite.setTextureRect(sf::IntRect({frame * FRAME_WIDTH, FRAME_HEIGHT * 4}, {FRAME_WIDTH, FRAME_HEIGHT}));
+        m_sprite.setScale({m_facingDirection, 1.f});
+        if (m_stateTimer >= ENEMY_BALLOON_INFLATE_DURATION) {
+            m_entityState = EntityState::Floating;
+            m_stateTimer = 0.f;
+        }
+        return;
+    }
+
+    if (m_entityState == EntityState::Floating) {
+        m_stateTimer += deltaTime;
+        sf::Vector2f position = getPosition();
+        position.x = m_floatOriginX + std::sin(m_stateTimer * ENEMY_FLOAT_SWAY_SPEED) * ENEMY_FLOAT_SWAY_DISTANCE;
+        position.y -= VODYANOY_FLOAT_SPEED * deltaTime;
+        setPosition(position);
+        const int frame = static_cast<int>(m_time * ANIMATION_FPS) % 2;
+        m_sprite.setTextureRect(sf::IntRect({frame * FRAME_WIDTH, FRAME_HEIGHT * 5}, {FRAME_WIDTH, FRAME_HEIGHT}));
+        m_sprite.setScale({m_facingDirection, 1.f});
+        const int tileX = static_cast<int>(position.x / level.GetTileSize());
+        const int tileY = static_cast<int>(position.y / level.GetTileSize());
+        if (level.GetTile(tileX, tileY) == TileType::Surface) {
+            m_entityState = EntityState::Collected;
+        }
+        return;
+    }
+
     const sf::Vector2f toPlayer = m_player.getPosition() - getPosition();
     const float distance = Length(toPlayer);
     m_player.SetVodyanoyDistance(distance);
     sf::Vector2f direction;
     float speed = VODYANOY_PATROL_SPEED;
 
-    if (m_state == State::Flee) {
+    if (m_state == BehaviorState::Flee) {
         m_player.SetVodyanoyChasing(false);
         m_fleeTimer -= deltaTime;
         direction = FindFleeDirection(level);
         speed = VODYANOY_FLEE_SPEED;
         if (m_fleeTimer <= 0.f) {
-            m_state = State::Patrol;
+            m_state = BehaviorState::Patrol;
         }
     } else if (!m_player.IsDead() && distance <= DETECTION_RADIUS) {
-        m_state = State::Chase;
+        m_state = BehaviorState::Chase;
         m_player.SetVodyanoyChasing(true);
         direction = Normalize(toPlayer);
         speed = VODYANOY_CHASE_SPEED;
     } else {
-        m_state = State::Patrol;
+        m_state = BehaviorState::Patrol;
         m_player.SetVodyanoyChasing(false);
         if (getPosition().x <= m_spawnPosition.x - m_patrolDistance) {
             m_patrolDirection = 1.f;

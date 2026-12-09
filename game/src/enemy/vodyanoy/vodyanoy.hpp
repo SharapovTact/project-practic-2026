@@ -11,11 +11,13 @@ public:
     void Update(float deltaTime, const Level& level) override;
     int GetLayer() const override { return -1; }
     sf::FloatRect GetHitbox() const override;
-    bool IsShootable() const override { return true; }
+    bool IsShootable() const override { return m_entityState == EntityState::Active; }
     void OnHarpoonHit() override;
+    EntityState GetEntityState() const override { return m_entityState; }
+    float GetCatchWeight() const override;
 
 private:
-    enum class State {
+    enum class BehaviorState {
         Patrol,
         Chase,
         Flee
@@ -40,5 +42,8 @@ private:
     int m_health = 2;
     bool m_wounded = false;
     bool m_vertical = false;
-    State m_state = State::Patrol;
+    float m_stateTimer = 0.f;
+    float m_floatOriginX = 0.f;
+    EntityState m_entityState = EntityState::Active;
+    BehaviorState m_state = BehaviorState::Patrol;
 };

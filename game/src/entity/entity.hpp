@@ -3,6 +3,14 @@
 
 class Level;
 
+enum class EntityState
+{
+    Active,
+    BalloonInflating,
+    Floating,
+    Collected
+};
+
 class Entity : public sf::Transformable, public sf::Drawable
 {
 public:
@@ -22,6 +30,12 @@ public:
     }
     virtual void OnHarpoonHit() {
         Kill();
+    }
+    virtual EntityState GetEntityState() const {
+        return EntityState::Active;
+    }
+    virtual float GetCatchWeight() const {
+        return 0.f;
     }
     bool IsAlive() const {
         return m_alive;

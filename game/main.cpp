@@ -26,9 +26,9 @@ Player& character = world.Spawn<Player>(world);
 bool debugDraw = false;
 
 void SpawnEnemies() {
-    world.Spawn<Perch>(sf::Vector2f{1300.f, 930.f}, 300.f);
-    world.Spawn<Perch>(sf::Vector2f{2200.f, 1500.f}, 400.f);
-    world.Spawn<Perch>(sf::Vector2f{1500.f, 2010.f}, 450.f);
+    world.Spawn<Perch>(character, sf::Vector2f{1300.f, 930.f}, 300.f, 55.f);
+    world.Spawn<Perch>(character, sf::Vector2f{2200.f, 1500.f}, 400.f, 75.f);
+    world.Spawn<Perch>(character, sf::Vector2f{1500.f, 2010.f}, 450.f, 95.f);
     world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 
@@ -132,7 +132,8 @@ int main()
             character.GetDeathCause(),
             character.CanShoot(),
             character.IsReloading(),
-            character.GetAmmo()
+            character.GetAmmo(),
+            world.GetCatchWeight()
         );
 
         window.clear(BACKGROUND_COLOR);

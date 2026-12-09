@@ -54,6 +54,7 @@ HUD::HUD():
     m_oxygenText (m_font, "", OXYGEN_FONT_SIZE),
     m_depthText  (m_font, "", OXYGEN_FONT_SIZE),
     m_harpoonText(m_font, "", OXYGEN_FONT_SIZE),
+    m_catchWeightText(m_font, "", OXYGEN_FONT_SIZE),
     m_stateText  (m_font, "", STATE_FONT_SIZE),
     m_currentState(GameState::Play),
     m_maskSprite(m_maskTexture)
@@ -76,6 +77,8 @@ HUD::HUD():
     m_harpoonText.setFillColor(sf::Color::White);
     m_harpoonText.setPosition({MARGIN, MARGIN + (OXYGEN_FONT_SIZE + 10.f) * 2.f});
 
+    m_catchWeightText.setFillColor(sf::Color::White);
+
     m_stateText.setFillColor(sf::Color::White);
 
     m_dimOverlay.setFillColor(sf::Color(0, 0, 0, 170));
@@ -85,7 +88,7 @@ HUD::HUD():
     }
 }
 
-void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo)
+void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight)
 {
     if (state == GameState::GameOver) {
         if (m_currentState != GameState::GameOver) {
@@ -102,6 +105,14 @@ void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCau
         Utf8("Кислород: " + std::to_string(static_cast<int>(oxygenPercent)) + "%")
     );
 
+    char catchWeightBuffer[24];
+    std::snprintf(catchWeightBuffer, sizeof(catchWeightBuffer), "%.1f", catchWeight);
+    std::string catchWeightValue(catchWeightBuffer);
+    if (catchWeightValue.size() >= 2 && catchWeightValue.substr(catchWeightValue.size() - 2) == ".0") {
+        catchWeightValue.erase(catchWeightValue.size() - 2);
+    }
+    m_catchWeightText.setString(Utf8("Добыча: " + catchWeightValue + " кг"));
+
     if (isReloading) {
         m_harpoonText.setString(Utf8("Гарпун: Перезарядка..."));
         m_harpoonText.setFillColor(sf::Color(120, 220, 255));
@@ -114,7 +125,7 @@ void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCau
             m_harpoonText.setFillColor(sf::Color(200, 200, 200));
         }
     } else {
-        m_harpoonText.setString(Utf8("Гарпун: Пусто [R — перезарядка]"));
+        m_harpoonText.setString(Utf8("Гарпун: Ожидание перезарядки"));
         m_harpoonText.setFillColor(sf::Color(255, 200, 90));
     }
 }
@@ -175,6 +186,9 @@ void HUD::Draw(sf::RenderWindow& window)
     window.draw(m_oxygenText);
     window.draw(m_depthText);
     window.draw(m_harpoonText);
+    const sf::FloatRect catchBounds = m_catchWeightText.getLocalBounds();
+    m_catchWeightText.setPosition({screenSize.x - MARGIN - catchBounds.size.x, MARGIN});
+    window.draw(m_catchWeightText);
 
     if (m_currentState != GameState::Play) {
         DrawOverlay(window);

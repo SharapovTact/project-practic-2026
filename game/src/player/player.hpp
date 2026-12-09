@@ -109,7 +109,7 @@ private:
     PlayerState m_currentState = PlayerState::UnderWater;
 
     int   m_ammo            = PLAYER_MAX_AMMO;
-    bool  m_canShoot        = true;
+    bool  m_canShoot        = true;  
     bool  m_isReloading     = false;
     float m_reloadTimer     = 0.f;
     bool  m_prevShootInput  = true;
