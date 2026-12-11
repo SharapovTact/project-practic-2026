@@ -34,6 +34,10 @@ float secondsLeft = 60.f;
 int FishQuota() { return 2 << (stage - 1); }
 
 void SpawnEnemies(bool fishOnly = false) {
+    const auto placeFish = [fishOnly](Fish& fish, sf::Vector2f home) {
+        fish.SetHome(home);
+        if (!fishOnly) world.Spawn<FishHome>(home, levelTextures.Seaweed());
+    };
     if (level.HasActorSection()) {
         for (const auto& actor : level.Actors()) {
             auto route = actor.route;
@@ -57,7 +61,7 @@ void SpawnEnemies(bool fishOnly = false) {
                 } else {
                     fish = &world.Spawn<Perch>(character, home.x, actor.position, 128.f, 1.f, route);
                 }
-                if (!actor.route.empty()) fish->SetHome(home);
+                placeFish(*fish, actor.route.empty() ? fish->FindGroundHome(level) : home);
             }
         }
         return;
@@ -72,13 +76,17 @@ void SpawnEnemies(bool fishOnly = false) {
         {1500.f, 2010.f}, {1700.f, 2100.f}, {1800.f, 2350.f}, {1600.f, 0.f}
     };
 
-    world.Spawn<Perch>(character, 1350.f, sf::Vector2f{1300.f, 930.f}, 300.f, 0.9f, firstEscapeRoute);
-    world.Spawn<Perch>(character, 2300.f, sf::Vector2f{2200.f, 1500.f}, 400.f, 1.2f, secondEscapeRoute);
-    world.Spawn<Perch>(character, 1600.f, sf::Vector2f{1500.f, 2010.f}, 450.f, 1.5f, thirdEscapeRoute);
+    auto& first = world.Spawn<Perch>(character, 1350.f, sf::Vector2f{1300.f, 930.f}, 300.f, 0.9f, firstEscapeRoute);
+    auto& second = world.Spawn<Perch>(character, 2300.f, sf::Vector2f{2200.f, 1500.f}, 400.f, 1.2f, secondEscapeRoute);
+    auto& third = world.Spawn<Perch>(character, 1600.f, sf::Vector2f{1500.f, 2010.f}, 450.f, 1.5f, thirdEscapeRoute);
+    placeFish(first, first.FindGroundHome(level));
+    placeFish(second, second.FindGroundHome(level));
+    placeFish(third, third.FindGroundHome(level));
     const std::vector<sf::Vector2f> pikeEscapeRoute = {
         {1850.f, 1250.f}, {1750.f, 1450.f}, {1850.f, 1750.f}, {1950.f, 0.f}
     };
-    world.Spawn<Pike>(character, 1950.f, sf::Vector2f{1850.f, 1250.f}, 260.f, 1.f, pikeEscapeRoute);
+    auto& pike = world.Spawn<Pike>(character, 1950.f, sf::Vector2f{1850.f, 1250.f}, 260.f, 1.f, pikeEscapeRoute);
+    placeFish(pike, pike.FindGroundHome(level));
     if (!fishOnly) world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 

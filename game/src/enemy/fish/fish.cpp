@@ -4,7 +4,6 @@
 #include "../../player/player.hpp"
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <utility>
 
 namespace {
@@ -74,7 +73,7 @@ void Fish::EscapeToHome()
     m_routeIndex = 0;
 }
 
-void Fish::UpdateHome(const Level& level)
+sf::Vector2f Fish::FindGroundHome(const Level& level) const
 {
     const int tileX = static_cast<int>(m_homeX / level.GetTileSize());
     int tileY = static_cast<int>(getPosition().y / level.GetTileSize());
@@ -82,7 +81,7 @@ void Fish::UpdateHome(const Level& level)
         tileY++;
     }
     const float groundY = static_cast<float>(tileY) * level.GetTileSize();
-    SetHome({m_homeX, groundY - FISH_HOME_OFFSET});
+    return {m_homeX, groundY - FISH_HOME_OFFSET};
 }
 
 void Fish::SetHome(sf::Vector2f position)
@@ -90,7 +89,6 @@ void Fish::SetHome(sf::Vector2f position)
     m_homePosition = position;
     m_escapeRoute.back() = m_homePosition;
     setPosition(m_homePosition);
-    m_homeReady = true;
 }
 
 void Fish::MoveAlongRoute(float deltaTime, bool towardHome)
@@ -126,9 +124,6 @@ void Fish::Update(float deltaTime, const Level& level)
 {
     m_time += deltaTime;
     m_escapeCooldown = std::max(0.f, m_escapeCooldown - deltaTime);
-    if (!m_homeReady) {
-        UpdateHome(level);
-    }
 
     if (m_entityState == EntityState::Active && m_behavior == BehaviorState::LeavingHome) {
         MoveAlongRoute(deltaTime, false);
@@ -205,33 +200,21 @@ bool Fish::IsGroundAhead(sf::Vector2f position, const Level& level) const
     return IsSolidTile(level.GetTile(tileX, tileY));
 }
 
-void Fish::DrawHome(sf::RenderTarget& target) const
+void FishHome::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
-    static sf::Texture homeTexture;
-    static bool loaded = false;
-    if (!loaded) {
-        loaded = true;
-        if (!homeTexture.loadFromFile("../../assets/fish/seaweed.png")) {
-            std::cerr << "Failed to load fish home texture\n";
-        }
-        homeTexture.setSmooth(false);
-    }
-    if (!m_homeReady) {
-        return;
-    }
-    sf::Sprite home(homeTexture);
+    sf::Sprite home(m_texture);
     // The first two cells of the bottom row are rooted clumps; the rest are sand.
     const int frame = static_cast<int>(m_time * 2.f) % 2;
     home.setTextureRect({{frame * FRAME_WIDTH, 2 * FRAME_HEIGHT}, {FRAME_WIDTH, FRAME_HEIGHT}});
     home.setOrigin({FRAME_WIDTH / 2.f, static_cast<float>(FRAME_HEIGHT)});
     home.setScale({2.f / 3.f, 2.f / 3.f});
-    home.setPosition({m_homePosition.x, m_homePosition.y + FISH_HOME_OFFSET});
-    target.draw(home);
+    home.setPosition({0.f, FISH_HOME_OFFSET});
+    states.transform *= getTransform();
+    target.draw(home, states);
 }
 
 void Fish::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
     states.transform *= getTransform();
     target.draw(m_sprite, states);
-    DrawHome(target);
 }

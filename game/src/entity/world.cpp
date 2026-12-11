@@ -26,7 +26,8 @@ void World::ClearTargetsAndHarpoons()
 {
     m_catchWeight = 0.f;
     const auto shouldRemove = [](const std::unique_ptr<Entity>& entity) {
-        return entity->GetCatchWeight() > 0.f || dynamic_cast<Harpoon*>(entity.get()) != nullptr;
+        return entity->GetCatchWeight() > 0.f || dynamic_cast<Harpoon*>(entity.get()) != nullptr
+            || dynamic_cast<FishHome*>(entity.get()) != nullptr;
     };
     m_entities.erase(std::remove_if(m_entities.begin(), m_entities.end(), shouldRemove), m_entities.end());
     m_pending.erase(std::remove_if(m_pending.begin(), m_pending.end(), shouldRemove), m_pending.end());

@@ -198,8 +198,8 @@ void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
 void Level::DrawSeaweed(sf::RenderTarget& target, sf::RenderStates states) const
 {
     static const sf::Clock clock;
-    constexpr int FRAME_W = 32;
-    constexpr int FRAME_H = 64;
+    constexpr int FRAME_W = 96;
+    constexpr int FRAME_H = 192;
     constexpr int FRAMES = 4;
     constexpr float FPS = 5.f;
 

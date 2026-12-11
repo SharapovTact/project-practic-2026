@@ -4,17 +4,31 @@
 
 class Player;
 
+class FishHome : public Entity
+{
+public:
+    FishHome(sf::Vector2f position, const sf::Texture& texture) : m_texture(texture) { setPosition(position); }
+    int GetLayer() const override { return -1; }
+    void Update(float deltaTime, const Level&) override { m_time += deltaTime; }
+
+private:
+    void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
+    const sf::Texture& m_texture;
+    float m_time = 0.f;
+};
+
 class Fish : public Entity
 {
 public:
     void Update(float deltaTime, const Level& level) override;
-    int GetLayer() const override { return -1; }
+    int GetLayer() const override { return -2; }
     sf::FloatRect GetHitbox() const override;
     bool IsShootable() const override { return m_entityState == EntityState::Active; }
     bool IsVictoryTarget() const override { return true; }
     bool IsNearHarpoonPath(sf::Vector2f start, sf::Vector2f end) const;
     void EscapeToHome();
     void SetHome(sf::Vector2f position);
+    sf::Vector2f FindGroundHome(const Level& level) const;
     void OnHarpoonHit() override;
     EntityState GetEntityState() const override { return m_entityState; }
     float GetCatchWeight() const override { return m_species.catchWeight; }
@@ -44,10 +58,8 @@ private:
     };
 
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
-    void UpdateHome(const Level& level);
     void UpdateBehavior();
     void MoveAlongRoute(float deltaTime, bool towardHome);
-    void DrawHome(sf::RenderTarget& target) const;
     bool IsGroundAhead(sf::Vector2f position, const Level& level) const;
 
     sf::Sprite m_sprite;
@@ -68,5 +80,4 @@ private:
     std::size_t m_routeIndex = 0;
     BehaviorState m_behavior = BehaviorState::LeavingHome;
     EntityState m_entityState = EntityState::Active;
-    bool m_homeReady = false;
 };
