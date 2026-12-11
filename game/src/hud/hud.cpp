@@ -88,7 +88,7 @@ HUD::HUD():
     }
 }
 
-void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight, int stage, int quota, float secondsLeft)
+void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight, const LevelSettings& level, float secondsLeft)
 {
     if (state == GameState::GameOver) {
         if (m_currentState != GameState::GameOver) {
@@ -115,8 +115,8 @@ void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCau
     char timer[16];
     std::snprintf(timer, sizeof(timer), "%d:%02d", seconds / 60, seconds % 60);
     m_timedOut = seconds == 0 && deathCause == DeathCause::None;
-    m_catchWeightText.setString(Utf8("Уровень " + std::to_string(stage) + "   Время: " + timer
-        + "\nУлов: " + catchWeightValue + " / " + std::to_string(quota) + " кг"));
+    m_catchWeightText.setString(Utf8(std::string(level.displayName) + "   Время: " + timer
+        + "\nУлов: " + catchWeightValue + " / " + std::to_string(level.requiredCatchKg) + " кг"));
 
     if (isReloading) {
         m_harpoonText.setString(Utf8("Гарпун: Перезарядка..."));

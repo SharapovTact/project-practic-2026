@@ -12,6 +12,8 @@ namespace {
     constexpr float FISH_NOTICE_RADIUS = 320.f;
     constexpr float FISH_HIDE_RADIUS = 430.f;
     constexpr float FISH_HOME_OFFSET = 42.f;
+    constexpr float HOME_WIDTH = 64.f;
+    constexpr float HOME_HEIGHT = 2.f * HOME_WIDTH;
     constexpr float FISH_FLOAT_SPEED = 75.f;
     constexpr float FISH_TAIL_FPS = 4.f;
     constexpr float FISH_BOB_HEIGHT = 3.f;
@@ -43,7 +45,7 @@ Fish::Fish(Player& player, const sf::Texture& texture, Species species,
 
 void Fish::OnHarpoonHit()
 {
-    if (m_entityState != EntityState::Active) {
+    if (!IsShootable()) {
         return;
     }
     m_entityState = EntityState::BalloonInflating;
@@ -200,14 +202,20 @@ bool Fish::IsGroundAhead(sf::Vector2f position, const Level& level) const
     return IsSolidTile(level.GetTile(tileX, tileY));
 }
 
+bool Fish::IsInsideHome() const
+{
+    const sf::FloatRect bounds({m_homePosition.x - HOME_WIDTH / 2.f,
+        m_homePosition.y + FISH_HOME_OFFSET - HOME_HEIGHT}, {HOME_WIDTH, HOME_HEIGHT});
+    return bounds.contains(getPosition());
+}
+
 void FishHome::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
     sf::Sprite home(m_texture);
-    // The first two cells of the bottom row are rooted clumps; the rest are sand.
     const int frame = static_cast<int>(m_time * 2.f) % 2;
-    home.setTextureRect({{frame * FRAME_WIDTH, 2 * FRAME_HEIGHT}, {FRAME_WIDTH, FRAME_HEIGHT}});
-    home.setOrigin({FRAME_WIDTH / 2.f, static_cast<float>(FRAME_HEIGHT)});
-    home.setScale({2.f / 3.f, 2.f / 3.f});
+    home.setTextureRect({{frame * FRAME_WIDTH, 3 * FRAME_HEIGHT}, {FRAME_WIDTH, 2 * FRAME_HEIGHT}});
+    home.setOrigin({FRAME_WIDTH / 2.f, 2.f * FRAME_HEIGHT});
+    home.setScale({HOME_WIDTH / FRAME_WIDTH, HOME_HEIGHT / (2 * FRAME_HEIGHT)});
     home.setPosition({0.f, FISH_HOME_OFFSET});
     states.transform *= getTransform();
     target.draw(home, states);
@@ -215,6 +223,7 @@ void FishHome::draw(sf::RenderTarget& target, sf::RenderStates states) const
 
 void Fish::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
+    if (m_entityState == EntityState::Active && IsInsideHome()) return;
     states.transform *= getTransform();
     target.draw(m_sprite, states);
 }

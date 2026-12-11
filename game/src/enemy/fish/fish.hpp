@@ -23,7 +23,7 @@ public:
     void Update(float deltaTime, const Level& level) override;
     int GetLayer() const override { return -2; }
     sf::FloatRect GetHitbox() const override;
-    bool IsShootable() const override { return m_entityState == EntityState::Active; }
+    bool IsShootable() const override { return m_entityState == EntityState::Active && !IsInsideHome(); }
     bool IsVictoryTarget() const override { return true; }
     bool IsNearHarpoonPath(sf::Vector2f start, sf::Vector2f end) const;
     void EscapeToHome();
@@ -59,6 +59,7 @@ private:
 
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
     void UpdateBehavior();
+    bool IsInsideHome() const;
     void MoveAlongRoute(float deltaTime, bool towardHome);
     bool IsGroundAhead(sf::Vector2f position, const Level& level) const;
 

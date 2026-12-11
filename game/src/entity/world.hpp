@@ -22,7 +22,7 @@ public:
 
     void Update(float deltaTime, const Level& level);
     bool HasVictoryTargets() const;
-    void ClearTargetsAndHarpoons();
+    void ActivatePending();
     float GetCatchWeight() const { return m_catchWeight; }
 
 private:

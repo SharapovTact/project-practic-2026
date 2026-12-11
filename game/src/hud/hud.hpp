@@ -2,13 +2,14 @@
 #include <SFML/Graphics.hpp>
 #include "../state-manager/state-manager.hpp"
 #include "../player/player.hpp"
+#include "../game-process/game-process.hpp"
 
 class HUD
 {
 public:
     HUD();
 
-    void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight, int stage, int quota, float secondsLeft);
+    void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight, const LevelSettings& level, float secondsLeft);
     void Draw(sf::RenderWindow& window);
     void UpdateView(float deltaTime, bool underwater, float depthMeters);
 

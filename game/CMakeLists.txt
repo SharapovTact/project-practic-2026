@@ -9,6 +9,7 @@ find_package(SFML 3 COMPONENTS Graphics Window System Audio REQUIRED)
 
 add_executable(app
     main.cpp
+    src/game-process/game-process.cpp
     src/player/player.cpp
     src/player/player-update.cpp
     src/player/player-collision.cpp

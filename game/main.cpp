@@ -4,6 +4,7 @@
 #include "src/background/bubble-background.hpp"
 #include "src/camera/camera.hpp"
 #include "src/config.hpp"
+#include "src/game-process/game-process.hpp"
 #include "src/state-manager/state-manager.hpp"
 #include "src/hud/hud.hpp"
 #include "src/level/level-textures.hpp"
@@ -16,25 +17,35 @@
 #include "src/enemy/vodyanoy/vodyanoy.hpp"
 #include <vector>
 #include <algorithm>
+#include <optional>
 
 constexpr sf::Vector2f START_POS = {800.f, 700.f};
 
 LevelTextures levelTextures;
 MainMenu mainMenu(levelTextures);
-HUD hud;
-Level level(levelTextures);
-BubbleBackground bubbleBackground;
-World world;
-Player& character = world.Spawn<Player>(world);
+GameProcess gameProcess;
+
+struct LevelSession {
+    explicit LevelSession(const LevelSettings& settings)
+        : level(levelTextures, std::string("../../assets/level/") + settings.fileName),
+          character(world.Spawn<Player>(world)), secondsLeft(settings.timeLimitSeconds) {}
+
+    void SpawnEnemies(bool fishOnly = false);
+
+    Level level;
+    World world;
+    Player& character;
+    float secondsLeft;
+    Camera camera;
+    BubbleBackground bubbleBackground;
+    HUD hud;
+    Audio audio;
+};
 
 bool debugDraw = false;
-constexpr int LEVEL_COUNT = 4;
-int stage = 1;
-float secondsLeft = 60.f;
-int FishQuota() { return 2 << (stage - 1); }
 
-void SpawnEnemies(bool fishOnly = false) {
-    const auto placeFish = [fishOnly](Fish& fish, sf::Vector2f home) {
+void LevelSession::SpawnEnemies(bool fishOnly) {
+    const auto placeFish = [this, fishOnly](Fish& fish, sf::Vector2f home) {
         fish.SetHome(home);
         if (!fishOnly) world.Spawn<FishHome>(home, levelTextures.Seaweed());
     };
@@ -90,18 +101,17 @@ void SpawnEnemies(bool fishOnly = false) {
     if (!fishOnly) world.Spawn<Vodyanoy>(character, sf::Vector2f{3100.f, 1500.f}, 450.f);
 }
 
-void StartLevel(int number) {
-    stage = number;
-    secondsLeft = 60.f * stage;
-    const std::string suffix = stage == 1 ? "" : std::to_string(stage);
-    level.Load("../../assets/level/level" + suffix + ".txt");
-    world.ClearTargetsAndHarpoons();
-    character.Reset(START_POS);
-    SpawnEnemies();
+void StartLevel(std::optional<LevelSession>& session) {
+    auto& current = session.emplace(gameProcess.CurrentLevel());
+    current.character.Reset(START_POS);
+    current.SpawnEnemies();
+    current.world.ActivatePending();
+    current.camera.Update(0.f, current.character.getPosition(), current.level, CameraLook::Center);
 }
 
-void Reset() {
-    StartLevel(1);
+void Reset(std::optional<LevelSession>& session) {
+    gameProcess.Reset();
+    StartLevel(session);
     StateManager::SetGameState(GameState::Menu);
 }
 
@@ -121,18 +131,15 @@ CameraLook GetCameraLook(const Player& player)
 
 int main()
 {
-    Reset();
     sf::Vector2u windowSize(
         static_cast<unsigned int>(SCREEN_WIDTH),
         static_cast<unsigned int>(SCREEN_HEIGHT)
     );
 
     sf::RenderWindow window(sf::VideoMode(windowSize), "SFML Test");
+    std::optional<LevelSession> session;
+    Reset(session);
     sf::Clock clock;
-
-
-    Camera camera;
-    Audio audio;
 
     while (window.isOpen())
     {
@@ -164,7 +171,8 @@ int main()
                         StateManager::SetGameState(GameState::Play);
                     }
                     if (gameState == GameState::GameOver || gameState == GameState::Win) {
-                        Reset();
+                        Reset(session);
+                        clock.restart();
                     }
                 }
             }
@@ -174,32 +182,36 @@ int main()
             mainMenu.Update(window);
         }
         else if (state == GameState::Play) {
-            const sf::Vector2f mouseWorld = window.mapPixelToCoords(sf::Mouse::getPosition(window), camera.GetView());
-            character.SetAimWorldX(mouseWorld.x);
-            const float playTime = std::min(secondsLeft, deltaTime);
-            world.Update(playTime, level);
-            secondsLeft = std::max(0.f, secondsLeft - playTime);
+            const sf::Vector2f mouseWorld = window.mapPixelToCoords(sf::Mouse::getPosition(window), session->camera.GetView());
+            session->character.SetAimWorldX(mouseWorld.x);
+            const float playTime = std::min(session->secondsLeft, deltaTime);
+            session->world.Update(playTime, session->level);
+            session->secondsLeft -= playTime;
             if (StateManager::GetGameState() == GameState::Play) {
-                if (world.GetCatchWeight() >= FishQuota()) {
-                    if (stage == LEVEL_COUNT) StateManager::SetGameState(GameState::Win);
-                    else StartLevel(stage + 1);
-                } else if (secondsLeft <= 0.f) {
+                if (session->world.GetCatchWeight() >= gameProcess.CurrentLevel().requiredCatchKg) {
+                    if (gameProcess.AdvanceLevel()) {
+                        StartLevel(session);
+                        clock.restart();
+                        deltaTime = 0.f;
+                    } else StateManager::SetGameState(GameState::Win);
+                } else if (session->secondsLeft <= 0.f) {
                     StateManager::SetGameState(GameState::GameOver);
-                } else if (!world.HasVictoryTargets()) {
-                    SpawnEnemies(true);
+                } else if (!session->world.HasVictoryTargets()) {
+                    session->SpawnEnemies(true);
                 }
             }
-            const PlayerState playerState = character.GetState();
-            hud.UpdateView(
+            const PlayerState playerState = session->character.GetState();
+            session->hud.UpdateView(
                 deltaTime,
                 playerState == PlayerState::UnderWater || playerState == PlayerState::Dive || playerState == PlayerState::Relax,
-                character.GetDepth(level)
+                session->character.GetDepth(session->level)
             );
-            camera.Update(deltaTime, character.getPosition(), level, GetCameraLook(character));
-            bubbleBackground.Update(deltaTime, camera.GetView(), level);
+            session->camera.Update(deltaTime, session->character.getPosition(), session->level, GetCameraLook(session->character));
+            session->bubbleBackground.Update(deltaTime, session->camera.GetView(), session->level);
         }
-        audio.Update(deltaTime, character, StateManager::GetGameState());
-        hud.Update(
+        const auto& character = session->character;
+        session->audio.Update(deltaTime, character, StateManager::GetGameState());
+        session->hud.Update(
             deltaTime,
             Player::GetOxygen(),
             StateManager::GetGameState(),
@@ -207,7 +219,7 @@ int main()
             character.CanShoot(),
             character.IsReloading(),
             character.GetAmmo(),
-            world.GetCatchWeight(), stage, FishQuota(), secondsLeft
+            session->world.GetCatchWeight(), gameProcess.CurrentLevel(), session->secondsLeft
         );
 
         window.clear(BACKGROUND_COLOR);
@@ -216,15 +228,15 @@ int main()
             mainMenu.Draw(window);
         }
         else {
-            window.setView(camera.GetView());
+            window.setView(session->camera.GetView());
 
-            window.draw(level);
-            bubbleBackground.Draw(window, camera.GetView(), level);
-            window.draw(world);
+            window.draw(session->level);
+            session->bubbleBackground.Draw(window, session->camera.GetView(), session->level);
+            window.draw(session->world);
             if (debugDraw) {
                 character.DrawDebug(window);
             }
-            hud.Draw(window);
+            session->hud.Draw(window);
         }
 
         window.display();
