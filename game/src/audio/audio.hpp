@@ -9,6 +9,7 @@ class Audio
 {
 public:
     Audio();
+    void StartBoat() { PlayOneShot(m_boatStartBuffer, 90.f); }
     void Update(float deltaTime, const Player& player, GameState gameState);
 
 private:
@@ -32,6 +33,7 @@ private:
     std::array<sf::SoundBuffer, static_cast<std::size_t>(Loop::Count)> m_loopBuffers;
     sf::SoundBuffer m_breathBuffer;
     sf::SoundBuffer m_diveBuffer;
+    sf::SoundBuffer m_boatStartBuffer;
     sf::SoundBuffer m_surfaceBuffer;
     sf::SoundBuffer m_harpoonShotBuffer;
     sf::SoundBuffer m_harpoonReloadBuffer;

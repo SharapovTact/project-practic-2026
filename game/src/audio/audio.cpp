@@ -71,6 +71,7 @@ Audio::Audio()
     Load(m_breathBuffer,  "relax_loop.ogg");
     Load(m_diveBuffer,    "dive.ogg");
     Load(m_surfaceBuffer, "surface.ogg");
+    Load(m_boatStartBuffer, "boat_start.wav");
     Load(m_harpoonShotBuffer, "harpoon_shot.wav");
     Load(m_harpoonReloadBuffer, "harpoon_reload.wav");
 

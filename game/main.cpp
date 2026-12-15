@@ -137,6 +137,7 @@ int main()
     );
 
     sf::RenderWindow window(sf::VideoMode(windowSize), "SFML Test");
+    window.setKeyRepeatEnabled(false);
     std::optional<LevelSession> session;
     Reset(session);
     sf::Clock clock;
@@ -156,10 +157,30 @@ int main()
                     StateManager::SetGameState(GameState::Play);
                 }
             }
+            if (StateManager::GetGameState() == GameState::LevelComplete && session->hud.ContinueClicked(*event, window.getSize())) {
+                if (gameProcess.AdvanceLevel()) {
+                    StartLevel(session);
+                    StateManager::SetGameState(GameState::Play);
+                    clock.restart();
+                    deltaTime = 0.f;
+                } else {
+                    StateManager::SetGameState(GameState::Win);
+                }
+            }
             if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>())
             {
                 if (keyPressed->code == sf::Keyboard::Key::F1) {
                     debugDraw = !debugDraw;
+                }
+                if (keyPressed->scancode == sf::Keyboard::Scancode::E && StateManager::GetGameState() == GameState::Play
+                    && session->world.GetCatchWeight() >= gameProcess.CurrentLevel().requiredCatchKg) {
+                    if (const auto boat = session->level.BoatNear(session->character.getPosition())) {
+                        session->level.StartBoat(*boat);
+                        session->audio.StartBoat();
+                        StateManager::SetGameState(GameState::BoatStarting);
+                        clock.restart();
+                        deltaTime = 0.f;
+                    }
                 }
                 if (keyPressed->code == sf::Keyboard::Key::Escape)
                 {
@@ -181,6 +202,9 @@ int main()
         if (state == GameState::Menu) {
             mainMenu.Update(window);
         }
+        else if (state == GameState::BoatStarting) {
+            if (session->level.UpdateBoat(deltaTime)) StateManager::SetGameState(GameState::LevelComplete);
+        }
         else if (state == GameState::Play) {
             const sf::Vector2f mouseWorld = window.mapPixelToCoords(sf::Mouse::getPosition(window), session->camera.GetView());
             session->character.SetAimWorldX(mouseWorld.x);
@@ -188,13 +212,7 @@ int main()
             session->world.Update(playTime, session->level);
             session->secondsLeft -= playTime;
             if (StateManager::GetGameState() == GameState::Play) {
-                if (session->world.GetCatchWeight() >= gameProcess.CurrentLevel().requiredCatchKg) {
-                    if (gameProcess.AdvanceLevel()) {
-                        StartLevel(session);
-                        clock.restart();
-                        deltaTime = 0.f;
-                    } else StateManager::SetGameState(GameState::Win);
-                } else if (session->secondsLeft <= 0.f) {
+                if (session->secondsLeft <= 0.f) {
                     StateManager::SetGameState(GameState::GameOver);
                 } else if (!session->world.HasVictoryTargets()) {
                     session->SpawnEnemies(true);
@@ -211,6 +229,7 @@ int main()
         }
         const auto& character = session->character;
         session->audio.Update(deltaTime, character, StateManager::GetGameState());
+        session->hud.SetDepartureContext(session->level.BoatNear(character.getPosition()).has_value(), gameProcess.HasNextLevel());
         session->hud.Update(
             deltaTime,
             Player::GetOxygen(),

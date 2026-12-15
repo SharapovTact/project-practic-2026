@@ -118,6 +118,10 @@ void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCau
     m_catchWeightText.setString(Utf8(std::string(level.displayName) + "   Время: " + timer
         + "\nУлов: " + catchWeightValue + " / " + std::to_string(level.requiredCatchKg) + " кг"));
 
+    if (state == GameState::Play && catchWeight >= level.requiredCatchKg) {
+        m_catchWeightText.setString(m_catchWeightText.getString() + Utf8(m_nearBoat ? "\n[E] Завести катер" : "\nВернитесь к катеру"));
+    }
+
     if (isReloading) {
         m_harpoonText.setString(Utf8("Гарпун: Перезарядка..."));
         m_harpoonText.setFillColor(sf::Color(120, 220, 255));
@@ -146,6 +150,26 @@ void HUD::UpdateView(float deltaTime, bool underwater, float depthMeters)
     m_depthText.setString(Utf8("Глубина: " + std::string(buf) + " м"));
 }
 
+namespace {
+    sf::FloatRect ContinueButton(sf::Vector2u size)
+    {
+        return {{size.x * .5f - 150.f, size.y * .5f + 60.f}, {300.f, 52.f}};
+    }
+
+    void CenterText(sf::Text& text, sf::Vector2f center)
+    {
+        const auto bounds = text.getLocalBounds();
+        text.setOrigin(bounds.position + bounds.size / 2.f);
+        text.setPosition(center);
+    }
+}
+
+bool HUD::ContinueClicked(const sf::Event& event, sf::Vector2u size) const
+{
+    const auto* click = event.getIf<sf::Event::MouseButtonPressed>();
+    return click && click->button == sf::Mouse::Button::Left && ContinueButton(size).contains(sf::Vector2f(click->position));
+}
+
 void HUD::Draw(sf::RenderWindow& window)
 {
     if (m_currentState == GameState::Menu) {
@@ -159,6 +183,27 @@ void HUD::Draw(sf::RenderWindow& window)
     )));
 
     const sf::Vector2f screenSize(static_cast<float>(size.x), static_cast<float>(size.y));
+    if (m_currentState == GameState::BoatStarting) return;
+    if (m_currentState == GameState::LevelComplete) {
+        m_dimOverlay.setSize(screenSize);
+        m_dimOverlay.setFillColor(sf::Color(5, 20, 28, 218));
+        window.draw(m_dimOverlay);
+        sf::Text title(m_font, Utf8("Квота выполнена"), 40);
+        CenterText(title, screenSize / 2.f + sf::Vector2f{0.f, -85.f});
+        window.draw(title);
+        sf::Text totals(m_font, m_catchWeightText.getString(), 24);
+        CenterText(totals, screenSize / 2.f);
+        window.draw(totals);
+        const auto bounds = ContinueButton(size);
+        sf::RectangleShape button(bounds.size);
+        button.setPosition(bounds.position);
+        button.setFillColor(bounds.contains(sf::Vector2f(sf::Mouse::getPosition(window))) ? sf::Color(37, 122, 129) : sf::Color(25, 94, 102));
+        window.draw(button);
+        sf::Text label(m_font, Utf8(m_hasNextLevel ? "Следующий уровень" : "Завершить игру"), 22);
+        CenterText(label, bounds.position + bounds.size / 2.f);
+        window.draw(label);
+        return;
+    }
     m_tint.setSize(screenSize);
     const float darkness = 1.f - std::exp(-m_depth / DEPTH_LIGHT_FALLOFF);
     const sf::Color waterTint = LerpColor(SURFACE_TINT, UNDERWATER_TINT, m_underwaterMix);
@@ -232,7 +277,7 @@ void HUD::DrawOverlay(sf::RenderWindow& window)
             break;
         case GameState::GameOver:
             if (m_timedOut) {
-                text = "Время вышло. Квота не выполнена.\nESC — в меню";
+                text = "Время вышло.\nESC — в меню";
                 break;
             }
             text = m_deathCause == DeathCause::Suffocation

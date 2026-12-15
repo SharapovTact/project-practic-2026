@@ -31,6 +31,7 @@ bool LevelTextures::Load()
     ok = LoadRequired(m_snag,    "snag.png") && ok;
     ok = LoadRequired(m_seaweed, "seaweed.png") && ok;
     ok = LoadRequired(m_boat, "boat_anchor.png") && ok;
+    ok = LoadRequired(m_boatStart, "boat_start.png") && ok;
 
     m_loaded = ok;
     return m_loaded;

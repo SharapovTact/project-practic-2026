@@ -20,9 +20,14 @@ void GameProcess::Reset()
     m_levelIndex = 0;
 }
 
+bool GameProcess::HasNextLevel() const
+{
+    return m_levelIndex + 1 < std::size(LEVELS);
+}
+
 bool GameProcess::AdvanceLevel()
 {
-    if (m_levelIndex + 1 >= std::size(LEVELS)) return false;
+    if (!HasNextLevel()) return false;
     ++m_levelIndex;
     return true;
 }

@@ -8,6 +8,8 @@ enum class GameState
     Menu,
     Play,
     Pause,
+    BoatStarting,
+    LevelComplete,
     GameOver,
     Win,
 };

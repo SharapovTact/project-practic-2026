@@ -14,6 +14,7 @@ Level::Level(const LevelTextures& textures, const std::string& mapFilePath)
 
 void Level::Load(const std::string& mapFilePath)
 {
+    m_startingBoat.reset();
     m_actors.clear();
     m_hasActors = false;
     std::vector<std::string> levelDesign;
@@ -125,6 +126,30 @@ TileType Level::GetTile(int x, int y) const {
     return TileType::Ground;
 }
 
+namespace {
+    constexpr int BOAT_FRAMES = 16;
+    constexpr float BOAT_FPS = 8.f;
+}
+
+std::optional<sf::Vector2i> Level::BoatNear(sf::Vector2f position) const
+{
+    const int px = static_cast<int>(position.x / m_tileSize);
+    const int py = static_cast<int>(position.y / m_tileSize);
+    for (int y = std::max(0, py - 2); y <= std::min(m_height - 1, py + 1); ++y) {
+        for (int x = std::max(0, px - 2); x <= std::min(m_width - 1, px + 2); ++x) {
+            const sf::FloatRect boardingArea({(x - 1) * m_tileSize, y * m_tileSize}, {3 * m_tileSize, 2.5f * m_tileSize});
+            if (m_tiles[y * m_width + x] == TileType::BoatSurface && boardingArea.contains(position)) return sf::Vector2i{x,y};
+        }
+    }
+    return std::nullopt;
+}
+
+bool Level::UpdateBoat(float deltaTime)
+{
+    m_boatTime += deltaTime;
+    return m_boatTime >= BOAT_FRAMES / BOAT_FPS;
+}
+
 void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
 {
     if (!m_textures.IsLoaded()) {
@@ -182,6 +207,14 @@ void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
         for (int x = 0; x < m_width; ++x) {
             const auto tile = m_tiles[y * m_width + x];
             if (tile == TileType::BoatSurface) {
+                if (m_startingBoat == sf::Vector2i{x, y}) {
+                    const int frame = std::min(BOAT_FRAMES - 1, static_cast<int>(m_boatTime * BOAT_FPS));
+                    sf::Sprite starting(m_textures.BoatStart(), {{frame % 4 * 320, frame / 4 * 160}, {320, 160}});
+                    starting.setScale({unit, unit});
+                    starting.setPosition({(x - 1) * m_tileSize - 16 * unit, (y + 1) * m_tileSize - 128 * unit});
+                    target.draw(starting, states);
+                    continue;
+                }
                 boat.setTextureRect({{0, 0}, {288, 96}});
                 boat.setPosition({(x - 1) * m_tileSize, (y + 1) * m_tileSize - 72 * unit});
             } else if (tile == TileType::Chain || tile == TileType::Anchor) {
@@ -215,7 +248,6 @@ void Level::DrawSeaweed(sf::RenderTarget& target, sf::RenderStates states) const
             }
             const int frame = (static_cast<int>(time * FPS) + x * 3 + y) % FRAMES;
             sprite.setTextureRect(sf::IntRect({frame * FRAME_W, 0}, {FRAME_W, FRAME_H}));
-            // The root sits in this tile; the plant grows one tile above it.
             sprite.setPosition({x * m_tileSize, (y - 1) * m_tileSize});
             target.draw(sprite, states);
         }

@@ -2,6 +2,7 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
+#include <optional>
 #include "level-textures.hpp"
 
 enum class TileType {
@@ -33,6 +34,9 @@ public:
     void Load(const std::string& mapFilePath);
     void SetTile(int x, int y, TileType type);
     TileType GetTile(int x, int y) const;
+    std::optional<sf::Vector2i> BoatNear(sf::Vector2f position) const;
+    void StartBoat(sf::Vector2i tile) { m_startingBoat = tile; m_boatTime = 0.f; }
+    bool UpdateBoat(float deltaTime);
 
     int GetWidth() const { return m_width; }
     int GetHeight() const { return m_height; }
@@ -50,6 +54,8 @@ private:
     void DrawSeaweed(sf::RenderTarget& target, sf::RenderStates states) const;
 
     bool m_hasActors = false;
+    std::optional<sf::Vector2i> m_startingBoat;
+    float m_boatTime = 0.f;
     std::vector<Actor> m_actors;
 
     const LevelTextures& m_textures;

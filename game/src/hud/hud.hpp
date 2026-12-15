@@ -11,6 +11,8 @@ public:
 
     void Update(float deltaTime, float oxygenPercent, GameState state, DeathCause deathCause, bool canShoot, bool isReloading, int ammo, float catchWeight, const LevelSettings& level, float secondsLeft);
     void Draw(sf::RenderWindow& window);
+    bool ContinueClicked(const sf::Event& event, sf::Vector2u size) const;
+    void SetDepartureContext(bool nearBoat, bool hasNextLevel) { m_nearBoat = nearBoat; m_hasNextLevel = hasNextLevel; }
     void UpdateView(float deltaTime, bool underwater, float depthMeters);
 
 private:
@@ -26,6 +28,8 @@ private:
     GameState m_currentState;
     DeathCause m_deathCause = DeathCause::None;
     bool m_timedOut = false;
+    bool m_nearBoat = false;
+    bool m_hasNextLevel = true;
     float m_deathFadeElapsed = 0.f;
     float m_depth = 0.f;
 

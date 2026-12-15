@@ -15,6 +15,7 @@ public:
     const sf::Texture& Snag() const { return m_snag; }
     const sf::Texture& Seaweed() const { return m_seaweed; }
     const sf::Texture& Boat() const { return m_boat; }
+    const sf::Texture& BoatStart() const { return m_boatStart; }
 
 private:
     sf::Texture m_surface;
@@ -24,6 +25,7 @@ private:
     sf::Texture m_snag;
     sf::Texture m_seaweed;
     sf::Texture m_boat;
+    sf::Texture m_boatStart;
 
     bool m_loaded = false;
 };
