@@ -47,6 +47,7 @@ public:
         std::vector<sf::Vector2f> route;
     };
     const std::vector<Actor>& Actors() const { return m_actors; }
+    float TileSize() const { return m_tileSize; }
     bool HasActorSection() const { return m_hasActors; }
 
 private:

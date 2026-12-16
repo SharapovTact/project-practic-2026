@@ -1,18 +1,43 @@
 #include "game-process.hpp"
 #include <iterator>
+#include <filesystem>
+#include <fstream>
+#include <algorithm>
+#include <sstream>
+#include <stdexcept>
 
-namespace {
-    constexpr LevelSettings LEVELS[] = {
-        {"level.txt",  "Уровень 1",  8,  60.f},
-        {"level2.txt", "Уровень 2",  16, 120.f},
-        {"level3.txt", "Уровень 3",  20, 180.f},
-        {"level4.txt", "Уровень 4", 100, 240.f},
-    };
+std::vector<LevelSettings> GameProcess::s_levels;
+
+void GameProcess::DiscoverLevels(const std::string& directory)
+{
+    s_levels.clear();
+    for (const auto& entry : std::filesystem::directory_iterator(directory)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".txt") continue;
+        LevelSettings settings;
+        settings.fileName = entry.path().filename().string();
+        settings.displayName = settings.fileName;
+        std::ifstream file(entry.path());
+        std::string line;
+        bool metadata = false;
+        while (std::getline(file, line)) {
+            if (line == "[settings]") { metadata = true; continue; }
+            if (!metadata) continue;
+            std::istringstream row(line);
+            std::string key;
+            if (!(row >> key)) continue;
+            if (key == "name") std::getline(row >> std::ws, settings.displayName);
+            else if (key == "required_catch_kg") row >> settings.requiredCatchKg;
+            else if (key == "time_limit_seconds") row >> settings.timeLimitSeconds;
+        }
+        s_levels.push_back(std::move(settings));
+    }
+    std::sort(s_levels.begin(), s_levels.end(), [](const auto& a, const auto& b) { return a.fileName < b.fileName; });
+    if (s_levels.empty()) throw std::runtime_error("No level*.txt files found in " + directory);
 }
 
 const LevelSettings& GameProcess::CurrentLevel() const
 {
-    return LEVELS[m_levelIndex];
+    return s_levels[m_levelIndex];
 }
 
 void GameProcess::Reset()
@@ -22,7 +47,7 @@ void GameProcess::Reset()
 
 bool GameProcess::HasNextLevel() const
 {
-    return m_levelIndex + 1 < std::size(LEVELS);
+    return m_levelIndex + 1 < s_levels.size();
 }
 
 bool GameProcess::AdvanceLevel()

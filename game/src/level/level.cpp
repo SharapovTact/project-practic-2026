@@ -17,6 +17,7 @@ void Level::Load(const std::string& mapFilePath)
     m_startingBoat.reset();
     m_actors.clear();
     m_hasActors = false;
+    bool settingsSection = false;
     std::vector<std::string> levelDesign;
     std::ifstream mapFile(mapFilePath);
 
@@ -29,10 +30,22 @@ void Level::Load(const std::string& mapFilePath)
             if (line.empty()) {
                 continue;
             }
-            if (line == "[enemies]") {
-                m_hasActors = true;
+            if (line == "[settings]") {
+                settingsSection = true;
+                m_hasActors = false;
                 continue;
             }
+            if (line == "[enemies]" || line == "[actors]") {
+                m_hasActors = true;
+                settingsSection = false;
+                continue;
+            }
+            if (line.size() > 2 && line.front() == '[' && line.back() == ']') {
+                settingsSection = false;
+                m_hasActors = false;
+                continue;
+            }
+            if (settingsSection) continue;
             if (m_hasActors) {
                 std::istringstream input(line);
                 Actor actor;
@@ -183,13 +196,17 @@ void Level::draw(sf::RenderTarget& target, sf::RenderStates states) const
             sf::Vector2u texSize = tileSprite.getTexture().getSize();
             tileSprite.setTextureRect({{0, 0}, sf::Vector2i(texSize)});
             if (type == TileType::Snag) {
-                const bool left = GetTile(x-1,y) == type, right = GetTile(x+1,y) == type;
-                const bool up = GetTile(x,y-1) == type, down = GetTile(x,y+1) == type;
+                const bool left = GetTile(x - 1,y) == type, right = GetTile(x + 1, y) == type;
+                const bool up = GetTile(x,y - 1) == type, down = GetTile(x, y + 1) == type;
                 int row = 2, col = 0;
-                if (left || right) { row = 0; col = left ? (right ? 1 : 2) : 0; }
-                else if (up || down) { row = 1; col = up ? (down ? 1 : 2) : 0; }
-                tileSprite.setTextureRect({{col*32,row*32},{32,32}});
-                texSize = {32,32};
+                if (left || right) { 
+                    row = 0; col = left ? (right ? 1 : 2) : 0; 
+                }
+                else if (up || down) { 
+                    row = 1; col = up ? (down ? 1 : 2) : 0; 
+                }
+                tileSprite.setTextureRect({{col * 32, row * 32 }, { 32 , 32 }});
+                texSize = { 32 , 32 };
             }
             tileSprite.setScale({
                 m_tileSize / static_cast<float>(texSize.x),

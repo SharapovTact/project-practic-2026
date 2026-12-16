@@ -1,12 +1,14 @@
 #pragma once
 #include <cstddef>
+#include <string>
+#include <vector>
 
 struct LevelSettings
 {
-    const char* fileName;
-    const char* displayName;
-    int requiredCatchKg;
-    float timeLimitSeconds;
+    std::string fileName;
+    std::string displayName;
+    int requiredCatchKg = 8;
+    float timeLimitSeconds = 60.f;
 };
 
 class GameProcess
@@ -16,7 +18,9 @@ public:
     void Reset();
     bool AdvanceLevel();
     bool HasNextLevel() const;
+    static void DiscoverLevels(const std::string& directory);
 
 private:
     std::size_t m_levelIndex = 0;
+    static std::vector<LevelSettings> s_levels;
 };
