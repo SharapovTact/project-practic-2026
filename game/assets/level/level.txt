@@ -1,34 +1,33 @@
 ###########################################################
 ###########################################################
-########################B##################################
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~KKKKKKKKKKKKKK~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~KK~~~KKKKKKKKKK~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~K~~~~~~~~~~~~~K~
-~~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~K~~~~~~~~~~~~~KK
-S~~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~K~~~~~~~~~~~~~~K
-SS~~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~S
-SSS~~~~~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SS
-SSSSSSSSSSS~~~~~~~~~~~~~C~~~~SSSS~~~~~~~~~~~~~~~~~~~~~~~SSS
-SSSSSSSSSSSS~~ww~w~~w~~wAw~~SSSSSSSSSSSSSSSSSS~~~~SSSSSSSSS
-GGGGGGGGGGSSSSSSSSSSSSSSSSSSSSGGGGGGGGGGGGGGGSSSSSSSSSSSSSS
-GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
-GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+#################B#########################################
+~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+S~~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+SS~~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+SSS~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~S
+SSS~~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SS
+SSSS~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSS
+SSSS~~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSS
+SSSSS~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSSS
+SSSSS~~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSSSS
+GSSSSS~~~~~~~~~~~C~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~SSSSSS
+GSSSSSS~~~~~~~~~~C~~~~~~~~~~~~~~~~~w~~~~~~~~~~~~~w~~SSSSSSS
+GGSSSSS~w~~~~~~~~C~~~~~~~~~~~~~~~~~SSSSSS~~w~~~SSSSSSSSSSSS
+GGSSSSSSSSSS~w~~~A~~~~~~~~w~~SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+GGSSSSSSSSSSSSSSSSS~~~SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+GGSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+GGSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+GGGSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+GGGGSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
 [settings]
-name Лагуна
+name Мелководье
 required_catch_kg 8
-time_limit_seconds 60
-
+time_limit_seconds 120
+harpoon_count 8
 [enemies]
-player 12 9
-perch 20 14 18 17 17 22 21 0
-perch 35 23 32 25 34 29 36 0
-perch 23 31 26 32 28 36 25 0
-pike 28 19 27 22 28 27 30 0
-vodyanoy 48 23
+perch 13 8 9 12 10 15
+perch 22 11 24 13 29 15
+perch 31 10 37 11 40 14
+perch 45 10 48 12 52 13
+player 15 3

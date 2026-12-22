@@ -1,22 +1,27 @@
 #include "harpoon.hpp"
-#include "../config.hpp"
-#include "../level/level.hpp"
+
 #include <cmath>
 #include <stdexcept>
 
-namespace {
-    constexpr const char* TEXTURE_PATH = "../../assets/player/diver_sheet.png";
+#include "../config.hpp"
+#include "../level/level.hpp"
 
-    constexpr sf::IntRect HARPOON_RECT({1058, 56}, {58, 14});
+namespace
+{
+constexpr const char *TEXTURE_PATH = "../../assets/player/diver_sheet.png";
+
+constexpr sf::IntRect HARPOON_RECT({1058, 56}, {58, 14});
 }
 
-const sf::Texture& Harpoon::GetTexture()
+const sf::Texture &Harpoon::GetTexture()
 {
     static sf::Texture texture;
     static bool loaded = false;
 
-    if (!loaded) {
-        if (!texture.loadFromFile(TEXTURE_PATH)) {
+    if (!loaded)
+    {
+        if (!texture.loadFromFile(TEXTURE_PATH))
+        {
             throw std::runtime_error("Failed to load harpoon spritesheet");
         }
         texture.setSmooth(false);
@@ -29,9 +34,12 @@ Harpoon::Harpoon(sf::Vector2f position, sf::Vector2f direction)
     : m_sprite(GetTexture(), HARPOON_RECT)
 {
     const float len = std::sqrt(direction.x * direction.x + direction.y * direction.y);
-    if (len > 0.0001f) {
+    if (len > 0.0001f)
+    {
         m_direction = {direction.x / len, direction.y / len};
-    } else {
+    }
+    else
+    {
         m_direction = {1.f, 0.f};
     }
 
@@ -50,14 +58,15 @@ sf::FloatRect Harpoon::GetHitbox() const
     return getTransform().transformRect(m_localHitbox);
 }
 
-void Harpoon::Update(float deltaTime, const Level& level)
+void Harpoon::Update(float deltaTime, const Level &level)
 {
     m_previousPosition = getPosition();
     const float stepDist = PLAYER_HARPOON_SPEED * deltaTime;
     move(m_direction * stepDist);
     m_traveledDistance += stepDist;
 
-    if (m_traveledDistance >= PLAYER_HARPOON_MAX_DISTANCE) {
+    if (m_traveledDistance >= PLAYER_HARPOON_MAX_DISTANCE)
+    {
         Kill();
         return;
     }
@@ -67,12 +76,13 @@ void Harpoon::Update(float deltaTime, const Level& level)
     const int tileY = static_cast<int>(std::floor(tipWorldPos.y / level.GetTileSize()));
     const TileType tile = level.GetTile(tileX, tileY);
 
-    if (IsSolidTile(tile) || tile == TileType::Surface) {
+    if (IsSolidTile(tile) || tile == TileType::Surface)
+    {
         Kill();
     }
 }
 
-void Harpoon::draw(sf::RenderTarget& target, sf::RenderStates states) const
+void Harpoon::draw(sf::RenderTarget &target, sf::RenderStates states) const
 {
     states.transform *= getTransform();
     target.draw(m_sprite, states);

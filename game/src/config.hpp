@@ -1,6 +1,7 @@
 #pragma once
-#include <SFML/Graphics.hpp>
 #include <string>
+
+#include <SFML/Graphics.hpp>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -22,6 +23,7 @@ constexpr float PLAYER_FAST_SWIM_ANIM_SPEED = 1.7f;
 constexpr float PLAYER_OXYGEN_DRAIN_SPEED = 2.f;
 constexpr float PLAYER_OXYGEN_BOOST_FACTOR = 2.f;
 constexpr int PLAYER_MAX_AMMO = 1;
+constexpr int PLAYER_MAX_HARPOONS = 10;
 constexpr float PLAYER_HARPOON_HALF_LENGTH = 29.f;
 constexpr float PLAYER_HARPOON_SPEED = 540.f;
 constexpr float PLAYER_HARPOON_MAX_DISTANCE = 1300.f;
@@ -40,24 +42,27 @@ constexpr float VODYANOY_CATCH_WEIGHT = 90.f;
 
 constexpr sf::Color BACKGROUND_COLOR = sf::Color(0, 76, 138);
 
-inline sf::String Utf8(const std::string& s)
+inline sf::String Utf8(const std::string &s)
 {
     return sf::String::fromUtf8(s.begin(), s.end());
 }
 
-inline std::string ConsoleUtf8(const std::string& s)
+inline std::string ConsoleUtf8(const std::string &s)
 {
 #ifdef _WIN32
     const int wideSize = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
-    if (wideSize <= 0) {
+    if (wideSize <= 0)
+    {
         return s;
     }
     std::wstring wide(static_cast<std::size_t>(wideSize), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, wide.data(), wideSize);
 
     const UINT codePage = GetConsoleOutputCP();
-    const int outputSize = WideCharToMultiByte(codePage, 0, wide.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    if (outputSize <= 0) {
+    const int outputSize =
+        WideCharToMultiByte(codePage, 0, wide.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    if (outputSize <= 0)
+    {
         return s;
     }
     std::string output(static_cast<std::size_t>(outputSize), '\0');

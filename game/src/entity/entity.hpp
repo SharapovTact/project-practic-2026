@@ -13,36 +13,46 @@ enum class EntityState
 
 class Entity : public sf::Transformable, public sf::Drawable
 {
-public:
+  public:
     virtual ~Entity() = default;
-    virtual void Update(float deltaTime, const Level& level) = 0;
-    virtual int GetLayer() const {
+    virtual void Update(float deltaTime, const Level &level) = 0;
+    virtual int GetLayer() const
+    {
         return 0;
     }
-    virtual sf::FloatRect GetHitbox() const {
+    virtual sf::FloatRect GetHitbox() const
+    {
         return {};
     }
-    virtual bool IsShootable() const {
+    virtual bool IsShootable() const
+    {
         return false;
     }
-    virtual bool IsVictoryTarget() const {
+    virtual bool IsVictoryTarget() const
+    {
         return false;
     }
-    virtual void OnHarpoonHit() {
+    virtual void OnHarpoonHit()
+    {
         Kill();
     }
-    virtual EntityState GetEntityState() const {
+    virtual EntityState GetEntityState() const
+    {
         return EntityState::Active;
     }
-    virtual float GetCatchWeight() const {
+    virtual float GetCatchWeight() const
+    {
         return 0.f;
     }
-    bool IsAlive() const {
+    bool IsAlive() const
+    {
         return m_alive;
     }
-    void Kill() {
+    void Kill()
+    {
         m_alive = false;
     }
-protected:
+
+  protected:
     bool m_alive = true;
 };

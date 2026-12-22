@@ -1,38 +1,52 @@
 #pragma once
-#include "../../entity/entity.hpp"
 #include <vector>
+
+#include "../../entity/entity.hpp"
 
 class Player;
 
 class Vodyanoy : public Entity
 {
-public:
-    Vodyanoy(Player& player, sf::Vector2f position, float patrolDistance);
-    void SetPatrolRoute(std::vector<sf::Vector2f> route) { m_route = std::move(route); }
+  public:
+    Vodyanoy(Player &player, sf::Vector2f position, float patrolDistance);
+    void SetPatrolRoute(std::vector<sf::Vector2f> route)
+    {
+        m_route = std::move(route);
+    }
 
-    void Update(float deltaTime, const Level& level) override;
-    int GetLayer() const override { return -1; }
+    void Update(float deltaTime, const Level &level) override;
+    int GetLayer() const override
+    {
+        return -1;
+    }
     sf::FloatRect GetHitbox() const override;
-    bool IsShootable() const override { return m_entityState == EntityState::Active; }
+    bool IsShootable() const override
+    {
+        return m_entityState == EntityState::Active;
+    }
     void OnHarpoonHit() override;
-    EntityState GetEntityState() const override { return m_entityState; }
+    EntityState GetEntityState() const override
+    {
+        return m_entityState;
+    }
     float GetCatchWeight() const override;
 
-private:
-    enum class BehaviorState {
+  private:
+    enum class BehaviorState
+    {
         Patrol,
         Chase,
         Flee
     };
 
-    void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
-    bool CanOccupy(sf::Vector2f position, const Level& level) const;
-    void MoveWithCollisions(sf::Vector2f movement, const Level& level);
-    sf::Vector2f FindFleeDirection(const Level& level) const;
+    void draw(sf::RenderTarget &target, sf::RenderStates states) const override;
+    bool CanOccupy(sf::Vector2f position, const Level &level) const;
+    void MoveWithCollisions(sf::Vector2f movement, const Level &level);
+    sf::Vector2f FindFleeDirection(const Level &level) const;
     sf::Vector2f GetHitboxSize() const;
     void UpdateSprite(sf::Vector2f direction);
 
-    Player& m_player;
+    Player &m_player;
     sf::Sprite m_sprite;
     sf::Vector2f m_spawnPosition;
     std::vector<sf::Vector2f> m_route;

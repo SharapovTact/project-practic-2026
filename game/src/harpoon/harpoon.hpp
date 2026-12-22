@@ -4,16 +4,19 @@
 
 class Harpoon : public Entity
 {
-public:
+  public:
     Harpoon(sf::Vector2f position, sf::Vector2f direction);
 
-    void Update(float deltaTime, const Level& level) override;
+    void Update(float deltaTime, const Level &level) override;
     sf::FloatRect GetHitbox() const override;
-    sf::Vector2f GetPreviousPosition() const { return m_previousPosition; }
+    sf::Vector2f GetPreviousPosition() const
+    {
+        return m_previousPosition;
+    }
 
-private:
-    void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
-    static const sf::Texture& GetTexture();
+  private:
+    void draw(sf::RenderTarget &target, sf::RenderStates states) const override;
+    static const sf::Texture &GetTexture();
 
     sf::Sprite m_sprite;
     sf::Vector2f m_direction{1.f, 0.f};

@@ -16,11 +16,11 @@ enum class GameState
 
 class StateManager
 {
-public:
+  public:
     StateManager();
     static GameState GetGameState();
     static void SetGameState(GameState state);
 
-private:
+  private:
     static GameState m_gameState;
 };

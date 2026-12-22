@@ -1,18 +1,22 @@
-    #include "state-manager.hpp"
-    #include <iostream>
-    #include <string>
-    #include <cmath>
+#include "state-manager.hpp"
 
-    GameState StateManager::m_gameState = GameState::Play; 
+#include <cmath>
+#include <iostream>
+#include <string>
 
-    StateManager::StateManager() {
-        StateManager::m_gameState = GameState::Play;
-    }
+GameState StateManager::m_gameState = GameState::Play;
 
-    void StateManager::SetGameState(GameState state) {
-        StateManager::m_gameState = state;
-    }
+StateManager::StateManager()
+{
+    StateManager::m_gameState = GameState::Play;
+}
 
-    GameState StateManager::GetGameState() {
-        return StateManager::m_gameState;
-    }
+void StateManager::SetGameState(GameState state)
+{
+    StateManager::m_gameState = state;
+}
+
+GameState StateManager::GetGameState()
+{
+    return StateManager::m_gameState;
+}

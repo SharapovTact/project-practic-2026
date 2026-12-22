@@ -1,18 +1,19 @@
 #pragma once
-#include <SFML/Graphics.hpp>
 #include <array>
 #include <cstddef>
+
+#include <SFML/Graphics.hpp>
 
 class Level;
 
 class BubbleBackground
 {
-public:
+  public:
     BubbleBackground();
-    void Update(float deltaTime, const sf::View& view, const Level& level);
-    void Draw(sf::RenderTarget& target, const sf::View& view, const Level& level) const;
+    void Update(float deltaTime, const sf::View &view, const Level &level);
+    void Draw(sf::RenderTarget &target, const sf::View &view, const Level &level) const;
 
-private:
+  private:
     static constexpr std::size_t BUBBLE_COUNT = 45;
 
     struct Bubble
@@ -25,8 +26,8 @@ private:
     };
 
     static float Random(float minimum, float maximum);
-    void ResetBubble(Bubble& bubble, const sf::View& view, const Level& level);
-    static float FindWaterTopY(const Level& level);
+    void ResetBubble(Bubble &bubble, const sf::View &view, const Level &level);
+    static float FindWaterTopY(const Level &level);
 
     std::array<Bubble, BUBBLE_COUNT> m_bubbles{};
     float m_time = 0.f;
