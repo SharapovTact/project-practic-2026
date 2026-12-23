@@ -22,7 +22,7 @@ GGGSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
 GGGGSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
 [settings]
 name Мелководье
-required_catch_kg 8
+required_catch_kg 2
 time_limit_seconds 120
 harpoon_count 8
 [enemies]

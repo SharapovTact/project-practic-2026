@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+
 #include <SFML/Graphics.hpp>
 
 #include "../game-process/game-process.hpp"
@@ -23,13 +25,14 @@ class HUD
     void UpdateView(float deltaTime, bool underwater, float depthMeters);
 
   private:
+    void DrawWatch(sf::RenderWindow &window, sf::Vector2f screenSize);
     void DrawOverlay(sf::RenderWindow &window);
 
     sf::Font m_font;
-    sf::Text m_oxygenText;
-    sf::Text m_depthText;
-    sf::Text m_harpoonText;
-    sf::Text m_catchWeightText;
+    sf::Font m_watchFont;
+    bool m_watchFontLoaded = false;
+    sf::Font m_promptFont;
+    bool m_promptFontLoaded = false;
     sf::Text m_stateText;
     sf::RectangleShape m_dimOverlay;
     GameState m_currentState;
@@ -37,6 +40,14 @@ class HUD
     bool m_timedOut = false;
     bool m_nearBoat = false;
     bool m_hasNextLevel = true;
+    bool m_quotaMet = false;
+    bool m_canShoot = false;
+    bool m_noHarpoons = false;
+    std::string m_levelName;
+    std::string m_timer;
+    std::string m_catchReading;
+    std::string m_depthReading = "0.0";
+    std::string m_harpoonReading;
     float m_deathFadeElapsed = 0.f;
     float m_depth = 0.f;
 

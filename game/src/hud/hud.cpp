@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <iostream>
 #include <string>
 
@@ -11,11 +12,16 @@
 namespace
 {
 constexpr const char *FONT_PATH = "../../assets/fonts/arial.ttf";
-constexpr unsigned int OXYGEN_FONT_SIZE = 24;
+constexpr const char *WATCH_FONT_PATH = "../../assets/fonts/PixelifySans.ttf";
+constexpr const char *PROMPT_FONT_PATH = "../../assets/fonts/RussoOne-Regular.ttf";
 constexpr unsigned int STATE_FONT_SIZE = 64;
 constexpr float MARGIN = 20.f;
+constexpr float WATCH_SCALE = 2.25f;
 constexpr float DEPTH_LIGHT_FALLOFF = 15.f;
 const sf::Color DEEP_TINT = sf::Color(0, 6, 16, 200);
+const sf::Color WATCH_INK(18, 47, 40);
+const sf::Color WATCH_LABEL(36, 67, 57);
+const sf::Color WATCH_WARNING(106, 38, 23);
 
 constexpr float VIGNETTE_START = 50.f;
 constexpr float VIGNETTE_MAX_RADIUS = 1.1f;
@@ -54,39 +60,26 @@ sf::Color LerpColor(sf::Color a, sf::Color b, float t)
 }
 
 HUD::HUD()
-    : m_oxygenText(m_font, "", OXYGEN_FONT_SIZE), m_depthText(m_font, "", OXYGEN_FONT_SIZE),
-      m_harpoonText(m_font, "", OXYGEN_FONT_SIZE), m_catchWeightText(m_font, "", OXYGEN_FONT_SIZE),
-      m_stateText(m_font, "", STATE_FONT_SIZE), m_currentState(GameState::Play),
+    : m_stateText(m_font, "", STATE_FONT_SIZE), m_currentState(GameState::Play),
       m_maskSprite(m_maskTexture), m_watchSprite(m_watchTexture)
 {
     if (!m_font.openFromFile(FONT_PATH))
     {
-        std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить шрифт '") + FONT_PATH +
-                                 "'\n");
+        std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить шрифт '") + FONT_PATH +"'\n");
     }
+    m_watchFontLoaded = m_watchFont.openFromFile(WATCH_FONT_PATH);
+    m_watchFont.setSmooth(false);
+    m_promptFontLoaded = m_promptFont.openFromFile(PROMPT_FONT_PATH);
     m_maskLoaded = m_maskTexture.loadFromFile(MASK_PATH);
     if (!m_maskLoaded)
     {
-        std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить маску '") + MASK_PATH +
-                                 "'\n");
+        std::cerr << ConsoleUtf8(std::string("Ошибка: не удалось загрузить маску '") + MASK_PATH +"'\n");
     }
     m_maskSprite.setTexture(m_maskTexture, true);
     if (m_watchTexture.loadFromFile(WATCH_PATH))
     {
         m_watchSprite.setTexture(m_watchTexture, true);
-        m_watchSprite.setOrigin({0.f, m_watchSprite.getLocalBounds().size.y});
     }
-
-    m_oxygenText.setFillColor(sf::Color::White);
-    m_oxygenText.setPosition({MARGIN, MARGIN});
-
-    m_depthText.setFillColor(sf::Color::White);
-    m_depthText.setPosition({MARGIN, MARGIN + OXYGEN_FONT_SIZE + 10.f});
-
-    m_harpoonText.setFillColor(sf::Color::White);
-    m_harpoonText.setPosition({MARGIN, MARGIN + (OXYGEN_FONT_SIZE + 10.f) * 2.f});
-
-    m_catchWeightText.setFillColor(sf::Color::White);
 
     m_stateText.setFillColor(sf::Color::White);
 
@@ -117,8 +110,10 @@ void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCau
     m_currentState = state;
     m_deathCause = deathCause;
     m_oxygen = oxygenPercent;
-    m_oxygenText.setString(
-        Utf8("Кислород: " + std::to_string(static_cast<int>(oxygenPercent)) + "%"));
+    m_levelName = level.displayName;
+    m_quotaMet = catchWeight >= level.requiredCatchKg;
+    m_canShoot = canShoot && !isReloading && ammo > 0;
+    m_noHarpoons = harpoonsRemaining <= 0;
 
     char catchWeightBuffer[24];
     std::snprintf(catchWeightBuffer, sizeof(catchWeightBuffer), "%.1f", catchWeight);
@@ -132,43 +127,21 @@ void HUD::Update(float deltaTime, float oxygenPercent, GameState state, DeathCau
     char timer[16];
     std::snprintf(timer, sizeof(timer), "%d:%02d", seconds / 60, seconds % 60);
     m_timedOut = seconds == 0 && deathCause == DeathCause::None;
-    m_catchWeightText.setString(Utf8(std::string(level.displayName) + "   Время: " + timer +
-                                     "\nУлов: " + catchWeightValue + " / " +
-                                     std::to_string(level.requiredCatchKg) + " кг"));
+    m_timer = timer;
+    m_catchReading = catchWeightValue + "/" + std::to_string(level.requiredCatchKg);
 
-    if (state == GameState::Play && catchWeight >= level.requiredCatchKg)
-    {
-        m_catchWeightText.setString(
-            m_catchWeightText.getString() +
-            Utf8(m_nearBoat ? "\n[E] Завести катер" : "\nВернитесь к катеру"));
-    }
-
+    m_harpoonReading = std::to_string(harpoonsRemaining) + " ГАРП.";
     if (isReloading)
     {
-        m_harpoonText.setString(
-            Utf8("Гарпуны: " + std::to_string(harpoonsRemaining) + " | Перезарядка..."));
-        m_harpoonText.setFillColor(sf::Color(120, 220, 255));
+        m_harpoonReading += " / ЗАРЯДКА";
     }
     else if (ammo > 0)
     {
-        if (canShoot)
-        {
-            m_harpoonText.setString(
-                Utf8("Гарпуны: " + std::to_string(harpoonsRemaining) + " | Готов [ЛКМ / F]"));
-            m_harpoonText.setFillColor(sf::Color::White);
-        }
-        else
-        {
-            m_harpoonText.setString(
-                Utf8("Гарпуны: " + std::to_string(harpoonsRemaining) + " | Заряжен"));
-            m_harpoonText.setFillColor(sf::Color(200, 200, 200));
-        }
+        m_harpoonReading += m_canShoot ? " / ГОТОВ" : " / ЗАРЯЖЕН";
     }
     else
     {
-        m_harpoonText.setString(
-            Utf8(harpoonsRemaining > 0 ? "Гарпун: Ожидание перезарядки" : "Боезапас исчерпан"));
-        m_harpoonText.setFillColor(sf::Color(255, 200, 90));
+        m_harpoonReading += m_noHarpoons ? " / ПУСТО" : " / ОЖИДАНИЕ";
     }
 }
 
@@ -180,7 +153,7 @@ void HUD::UpdateView(float deltaTime, bool underwater, float depthMeters)
     m_depth = depthMeters;
     char buf[16];
     std::snprintf(buf, sizeof(buf), "%.1f", m_depth);
-    m_depthText.setString(Utf8("Глубина: " + std::string(buf) + " м"));
+    m_depthReading = buf;
 }
 
 namespace
@@ -229,7 +202,8 @@ void HUD::Draw(sf::RenderWindow &window)
         sf::Text title(m_font, Utf8("Квота выполнена"), 40);
         CenterText(title, screenSize / 2.f + sf::Vector2f{0.f, -85.f});
         window.draw(title);
-        sf::Text totals(m_font, m_catchWeightText.getString(), 24);
+        sf::Text totals(m_font, Utf8(m_levelName + "   Время: " + m_timer +
+                                     "\nУлов: " + m_catchReading + " кг"), 24);
         CenterText(totals, screenSize / 2.f);
         window.draw(totals);
         const auto bounds = ContinueButton(size);
@@ -276,22 +250,75 @@ void HUD::Draw(sf::RenderWindow &window)
         window.draw(overlay, &m_vignette);
     }
 
-    const float hudScale = std::min(screenSize.x / SCREEN_WIDTH, screenSize.y / SCREEN_HEIGHT);
-    const float inset = std::round(MARGIN * hudScale);
-    m_watchSprite.setScale({2.f * hudScale, 2.f * hudScale});
-    m_watchSprite.setPosition({inset, screenSize.y - inset});
-    window.draw(m_watchSprite);
-
-    window.draw(m_oxygenText);
-    window.draw(m_depthText);
-    window.draw(m_harpoonText);
-    const sf::FloatRect catchBounds = m_catchWeightText.getLocalBounds();
-    m_catchWeightText.setPosition({screenSize.x - MARGIN - catchBounds.size.x, MARGIN});
-    window.draw(m_catchWeightText);
+    DrawWatch(window, screenSize);
 
     if (m_currentState != GameState::Play)
     {
         DrawOverlay(window);
+    }
+    else if (m_quotaMet)
+    {
+        const float scale = std::min(screenSize.x / SCREEN_WIDTH, screenSize.y / SCREEN_HEIGHT);
+        const auto fontSize = static_cast<unsigned int>(std::max(1.f, std::round(40.f * scale)));
+        const sf::Font &font = m_promptFontLoaded ? m_promptFont : m_font;
+        sf::Text prompt(font, Utf8(m_nearBoat ? "нажмите E" : "Плывите к катеру"), fontSize);
+        prompt.setFillColor(sf::Color(255, 230, 104));
+        prompt.setOutlineColor(sf::Color(8, 25, 29));
+        prompt.setOutlineThickness(std::max(1.f, 2.f * scale));
+        CenterText(prompt, {screenSize.x / 2.f, 76.f * scale});
+        window.draw(prompt);
+    }
+}
+
+void HUD::DrawWatch(sf::RenderWindow &window, sf::Vector2f screenSize)
+{
+    const float hudScale = std::min(screenSize.x / SCREEN_WIDTH, screenSize.y / SCREEN_HEIGHT);
+    const float scale = WATCH_SCALE * hudScale;
+    const float inset = std::round(MARGIN * hudScale);
+    const sf::Vector2f watchTopLeft(inset, screenSize.y - inset - 142.f * scale);
+    m_watchSprite.setPosition(watchTopLeft);
+    m_watchSprite.setScale({scale, scale});
+    window.draw(m_watchSprite);
+
+    const sf::Font &font = m_watchFontLoaded ? m_watchFont : m_font;
+    auto drawReading = [&](const std::string &value, sf::Vector2f center, float fontSize,float maxWidth, sf::Color color)
+    {
+        const auto size = static_cast<unsigned int>(std::max(1.f, std::round(fontSize * scale)));
+        sf::Text text(font, Utf8(value), size);
+        const float width = text.getLocalBounds().size.x;
+        if (width > maxWidth * scale)
+        {
+            const float fit = maxWidth * scale / width;
+            text.setScale({fit, fit});
+        }
+        text.setFillColor(color);
+        CenterText(text, watchTopLeft + center * scale);
+        window.draw(text);
+    };
+
+    sf::RectangleShape divider({56.f * scale, std::max(1.f, scale * 0.45f)});
+    divider.setFillColor(sf::Color(50, 80, 68, 110));
+    divider.setPosition(watchTopLeft + sf::Vector2f{34.f, 47.f} * scale);
+    window.draw(divider);
+    divider.setPosition(watchTopLeft + sf::Vector2f{34.f, 87.f} * scale);
+    window.draw(divider);
+
+    drawReading(m_levelName, {62.f, 42.f}, 7.5f, 54.f, WATCH_LABEL);
+    drawReading("КИСЛОРОД", {44.f, 53.f}, 7.f, 34.f, WATCH_LABEL);
+    drawReading("ГЛУБИНА", {80.f, 53.f}, 7.f, 34.f, WATCH_LABEL);
+    drawReading(std::to_string(static_cast<int>(m_oxygen)) + "%", {44.f, 62.f}, 11.f, 34.f,
+                m_oxygen < PULSE_START ? WATCH_WARNING : WATCH_INK);
+    drawReading(m_depthReading + " м", {80.f, 62.f}, 11.f, 34.f, WATCH_INK);
+    drawReading("ВРЕМЯ", {44.f, 73.f}, 7.f, 34.f, WATCH_LABEL);
+    drawReading("УЛОВ, КГ", {80.f, 73.f}, 7.f, 34.f, WATCH_LABEL);
+    drawReading(m_timer, {44.f, 81.f}, 10.f, 34.f, WATCH_INK);
+    drawReading(m_catchReading, {80.f, 81.f}, 10.f, 34.f, WATCH_INK);
+    drawReading(m_harpoonReading, {62.f, 93.f}, 7.f, 66.f,
+                m_noHarpoons ? WATCH_WARNING : WATCH_INK);
+
+    if (m_canShoot)
+    {
+        drawReading("[ЛКМ / F]", {62.f, 101.f}, 7.f, 53.f, WATCH_LABEL);
     }
 }
 
@@ -331,8 +358,7 @@ void HUD::DrawOverlay(sf::RenderWindow &window)
             text = "Время вышло.\nESC — в меню";
             break;
         }
-        text = m_deathCause == DeathCause::Suffocation ? "Задохнулся\nНажми ESCAPE"
-                                                       : "Погиб\nНажми ESCAPE";
+        text = m_deathCause == DeathCause::Suffocation ? "Задохнулся\nНажми ESCAPE" : "Погиб\nНажми ESCAPE";
         break;
     case GameState::Win:
         text = "Ты победил";
