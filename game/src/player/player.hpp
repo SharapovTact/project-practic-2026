@@ -103,7 +103,7 @@ class Player : public Entity
     }
     float GetReloadProgress() const;
 
-    static void LessOxygen(float deltaTime);
+    static void LessOxygen(float deltaTime, float drainSpeed = PLAYER_OXYGEN_DRAIN_SPEED);
     static void MoreOxygen(float deltaTime);
     static float GetOxygen();
 

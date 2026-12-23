@@ -21,6 +21,7 @@ constexpr float PLAYER_RELOAD_DURATION = 1.12f;
 constexpr float PLAYER_PRESSURE_MODIFIER = 0.002f;
 constexpr float PLAYER_FAST_SWIM_ANIM_SPEED = 1.7f;
 constexpr float PLAYER_OXYGEN_DRAIN_SPEED = 2.f;
+constexpr float PLAYER_OXYGEN_IDLE_DRAIN_SPEED = 1.f;
 constexpr float PLAYER_OXYGEN_BOOST_FACTOR = 2.f;
 constexpr int PLAYER_MAX_AMMO = 1;
 constexpr int PLAYER_MAX_HARPOONS = 10;

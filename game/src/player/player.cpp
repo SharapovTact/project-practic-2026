@@ -64,11 +64,11 @@ float Player::GetOxygen()
     return Player::m_oxygen_percent;
 }
 
-void Player::LessOxygen(float deltaTime)
+void Player::LessOxygen(float deltaTime, float drainSpeed)
 {
     if (Player::m_oxygen_percent > 0.f)
     {
-        Player::m_oxygen_percent -= PLAYER_OXYGEN_DRAIN_SPEED * deltaTime;
+        Player::m_oxygen_percent -= drainSpeed * deltaTime;
     }
     if (Player::m_oxygen_percent < 0.f)
     {

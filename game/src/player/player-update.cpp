@@ -192,12 +192,6 @@ void Player::UpdateUnderWater(float deltaTime, const Level &level)
     {
         speed *= PLAYER_BACKWARD_SPEED_FACTOR;
     }
-    Player::LessOxygen(deltaTime);
-    if (boostPressed && (input.x != 0.f || input.y != 0.f))
-    {
-        Player::LessOxygen(deltaTime * (PLAYER_OXYGEN_BOOST_FACTOR - 1.f));
-    }
-
     const bool shootPressed = IsShootPressed();
     if (m_dashCooldown > 0.f)
     {
@@ -215,6 +209,12 @@ void Player::UpdateUnderWater(float deltaTime, const Level &level)
     }
 
     const bool dashing = m_dashTimer > 0.f;
+    const bool swimming = input != sf::Vector2f{};
+    const float drainSpeed = (swimming || dashing) ? PLAYER_OXYGEN_DRAIN_SPEED
+                                                  : PLAYER_OXYGEN_IDLE_DRAIN_SPEED;
+    const float boostFactor = (boostPressed && swimming) ? PLAYER_OXYGEN_BOOST_FACTOR : 1.f;
+    Player::LessOxygen(deltaTime, drainSpeed * boostFactor);
+
     const sf::Vector2f movementDirection = dashing ? m_dashDirection : input;
     const bool verticalPose =
         m_surfaceDiveVertical ||
